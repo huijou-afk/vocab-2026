@@ -166,10 +166,10 @@
 
             <!-- 3. Category Tags -->
             <div class="flex flex-wrap justify-center gap-3 md:gap-3.5 max-w-xl">
-              <span class="px-4 md:px-5 py-2 md:py-2.5 rounded-xl bg-amber-50 text-amber-700 text-base md:text-xl font-bold border border-amber-200 shadow-sm">🏷️ 科技學習與工具 (4字)</span>
-              <span class="px-4 md:px-5 py-2 md:py-2.5 rounded-xl bg-amber-50 text-amber-700 text-base md:text-xl font-bold border border-amber-200 shadow-sm">🏷️ 動作與心願表達 (4字)</span>
-              <span class="px-4 md:px-5 py-2 md:py-2.5 rounded-xl bg-amber-50 text-amber-700 text-base md:text-xl font-bold border border-amber-200 shadow-sm">🏷️ 人體部位詞彙 (4字)</span>
-              <span class="px-4 md:px-5 py-2 md:py-2.5 rounded-xl bg-amber-50 text-amber-700 text-base md:text-xl font-bold border border-amber-200 shadow-sm">🏷️ 國中會考高頻字 (4字)</span>
+              <span class="px-4 md:px-5 py-2 md:py-2.5 rounded-xl bg-amber-50 text-amber-700 text-base md:text-xl font-bold border border-amber-200 shadow-sm">🏷️ 語言與學科名詞 (2字)</span>
+              <span class="px-4 md:px-5 py-2 md:py-2.5 rounded-xl bg-amber-50 text-amber-700 text-base md:text-xl font-bold border border-amber-200 shadow-sm">🏷️ 科技與文具用品 (4字)</span>
+              <span class="px-4 md:px-5 py-2 md:py-2.5 rounded-xl bg-amber-50 text-amber-700 text-base md:text-xl font-bold border border-amber-200 shadow-sm">🏷️ 動作與祝願動詞 (4字)</span>
+              <span class="px-4 md:px-5 py-2 md:py-2.5 rounded-xl bg-amber-50 text-amber-700 text-base md:text-xl font-bold border border-amber-200 shadow-sm">🏷️ 身體部位名詞 (4字)</span>
             </div>
 
           </div>
@@ -226,6 +226,17 @@
   <script>
     // 1. Vocabulary Dataset for [W05] 2026/10/02 (五)
     const rawWords = [
+  {
+    "week": 14,
+    "day": 5,
+    "word": "Chinese",
+    "zh": "中文",
+    "pos": "n. | adj.",
+    "category": "國中核心單字",
+    "collocations": "speak Chinese (說中文) / Chinese New Year (農曆新年)",
+    "sentence": "Learning Chinese grammar is challenging but interesting for foreigners.",
+    "sentenceZh": "對外國人來說學習中文文法很有挑戰但很有趣。"
+  },
   {
     "week": 14,
     "day": 5,
@@ -329,68 +340,75 @@
 
     // 2. Supplementary Focus Data (嚴格聚焦目標單字本體的國中會考資料庫)
     const supplementaryData = {
+  "Chinese": {
+    "pos": "n. | adj.",
+    "forms": "複數 Chinese（同形）；國籍/語言衍生字 China（中國）；反義詞 foreign（外國的）",
+    "examPoint": "【會考核心語境與搭配考點】：1. 作語言或學科名稱時通常不加冠詞，如 speak Chinese、Chinese class；2. 作形容詞指「中國的、中式的」，如 Chinese food、Chinese New Year。",
+    "phrases": "speak Chinese (說中文) / traditional Chinese (繁體中文) / Chinese characters (漢字) / in Chinese (用中文)",
+    "grammar": "首字母必須大寫；表示「中國人」時單複數同形（a Chinese / two Chinese），亦可說 Chinese people。"
+  },
   "English": {
     "pos": "n. | adj.",
-    "forms": "複數 Englishes（指不同地區的英語變體或英文字母/拼法，一般指語言時不可數）；名詞/形容詞 England（英格蘭）、Englishman（英國男人）、Englishwoman（英國女人）、English-speaking（說英語的）",
-    "examPoint": "【會考核心詞性與大小寫考點】：1. 語言名稱首字母永遠大寫，且「 speak + 語言」前不加冠詞 the（如 speak English）；2. 「the + English」可指「英國人（全體）」，謂語動詞用複數；3. 易與 England（英格蘭，國家/地區名）混淆。",
-    "phrases": "speak English (說英語) / in English (用英語) / English teacher (英語老師/教英文的老師) / brushed-up English (複習過的英文)",
-    "grammar": "指「英文這門語言」時為不可數名詞，前面不加 a/an 或 the；但若指「英語課本、英文考卷或特定英語種類」時可依語境搭配冠詞或複數。"
+    "forms": "不可數名詞（指語言/學科）；國家衍生字 England（英格蘭）；相關詞 Englishwoman / Englishman",
+    "examPoint": "【會考核心語境與搭配考點】：1. 表示「英文、英語」時為不可數名詞，不加 a/an 或複數 -s；2. 作形容詞指「英國的、英語的」，如 English tea、English-speaking countries。",
+    "phrases": "English class (英文課) / speak English (說英文) / in English (用英文) / learn English (學英文)",
+    "grammar": "首字母必須大寫；「the English」可泛指英國人，作單一學科或語言時通常視為單數概念。"
   },
   "computer": {
     "pos": "n.",
-    "forms": "複數 computers；動詞 compute（計算）、computerize（使電腦化）；名詞 computation（計算）、computing（計算機科學）",
-    "examPoint": "【會考核心介系詞與搭配考點】：1. 常用「on the computer（在電腦上）」而非 in the computer；2. 搭配動詞 use 時，常接「to + 原形動詞」表示使用電腦的目的（use a computer to do sth.）；3. 閱讀測驗常出現科技與學習情境搭配（如 computer science、computer lab）。",
-    "phrases": "on the computer (在電腦上) / computer game (電腦遊戲) / turn on/off the computer (開/關電腦) / computer science (電腦科學)",
-    "grammar": "為可數名詞，單數前通常需加冠詞（a/the/所有格），複數加 -s；在句子中常作受詞或介系詞受詞。"
+    "forms": "複數 computers；動詞衍生字 compute（計算）；相關詞 computing（計算機科學）、computerize（電腦化）",
+    "examPoint": "【會考核心介系詞搭配考點】：1. 常見介系詞搭配為 on the computer（在電腦上），如 play games on the computer；2. 可數名詞，單數前常加冠詞 a 或 the。",
+    "phrases": "on the computer (在電腦上) / computer game (電腦遊戲) / laptop computer (筆記型電腦) / turn on the computer (開電腦)",
+    "grammar": "為可數名詞，複數直接加 -s；在會考閱測與克漏字中常搭配 on 而非 in 指操作電腦或上網。"
   },
   "marker": {
     "pos": "n.",
-    "forms": "複數 markers；動詞 mark（做記號、標示、批改）；名詞 mark（記號、分數）；形容詞 marked（明顯的）",
-    "examPoint": "【會考核心詞彙衍生與語境考點】：1. 由動詞 mark + -er 構成表示「工具/物品」的名詞，指「麥克筆/馬克筆」或「標記物」；2. 寫作與閱讀常與 highlight（畫重點）、board（白板）、pen/pencil 等文具詞彙並列。",
-    "phrases": "a red/black marker (紅/黑馬克筆) / highlighter marker (螢光筆) / dry-erase marker (白板筆) / use a marker to highlight (用馬克筆標示重點)",
-    "grammar": "為可數名詞，單數前常加冠詞（如 a marker、the marker），複數加 -s。"
+    "forms": "複數 markers；動詞字根 mark（做記號、標記）；相關詞 bookmark（書籤）、highlighter（螢光筆）",
+    "examPoint": "【會考核心詞彙辨析考點】：1. 為可數名詞，指「麥克筆、馬克筆」或「標記物」；2. 動詞 mark 意為「標記、打分數」，常與 marker 搭配出現在校園或作畫情境。",
+    "phrases": "a red marker (一支紅色馬克筆) / permanent marker (奇異筆/永久性麥克筆) / whiteboard marker (白板筆) / use a marker (用馬克筆)",
+    "grammar": "可數名詞，複數加 -s；指「一支」時用 a marker，指「一盒」可用 a box of markers。"
   },
   "treat": {
     "pos": "v. | n.",
-    "forms": "三態 treated, treated, treating；名詞 treatment（治療、對待、待遇）、treat（請客、款待、樂事/點心）；反義詞 mistreat / abuse（虐待、惡待）",
-    "examPoint": "【會考核心多義與固定搭配考點】：1. 作及物動詞表「對待/看待」時，常接「treat + 受詞 + as/like + 名詞/形容詞」或「treat + 受詞 + 副詞（kindly/badly）」；2. 作名詞常考「It's my treat.（我請客。）」與「trick or treat（不給糖就搗蛋）」；3. 作動詞亦可指「治療（疾病/傷口）」或「招待/請客（treat sb. to...）」。",
-    "phrases": "treat sb. well/kindly (善待某人) / treat A as B (把A當作B看待) / treat sb. to sth. (請某人吃/享受某物) / It's my treat. (我請客)",
-    "grammar": "作動詞為及物動詞，必須接受詞；若表示「請某人吃某物」常用 treat + 人 + to + 物，介系詞 to 後接名詞或動名詞。"
+    "forms": "過去式 treated ➔ 過去分詞 treated ➔ 現在分詞 treating；名詞 treatment（治療、對待）；可數名詞 treat（請客、樂事）",
+    "examPoint": "【會考核心句型與語意考點】：1. treat A as B（把 A 當作 B 看待/對待）為高頻片語；2. 作名詞時指「請客、款待、難得的好事」，如 My treat（我請客）。",
+    "phrases": "treat...as... (把……當作……) / treat...with... (以……對待……) / treat someone to... (請某人吃/喝……) / My treat (我請客)",
+    "grammar": "及物動詞，常接受詞與介系詞片語（as / with / to）說明對待方式或請客內容；名詞 treat 為可數名詞。"
   },
   "use": {
     "pos": "v. | n.",
-    "forms": "三態 used, used, using（注意去 e 加 -ing）；名詞 use（使用、用途）、usage（用法）；形容詞 useful（有用的）、useless（無用的）、used（二手的、習慣的）；副詞 usefully / uselessly",
-    "examPoint": "【會考核心易混淆句型考點】：1. 區分「use + 物 + to + 原形V（用某物做某事）」與「used to + 原形V（過去常常）」及「be/get used to + N/V-ing（習慣於……）」；2. 派生詞 useful / useless 常考連綴動詞後接形容詞（如 It is useful to...）；3. 名詞片語「make good use of（好好利用）」為閱讀高頻片語。",
-    "phrases": "use sth. to do sth. (用某物做某事) / make (good) use of (利用/好好利用) / in use (在使用中) / out of use (不再使用)",
-    "grammar": "作動詞為及物動詞，需接受詞；作名詞指「用途」時可數，指「使用/利用」時多為不可數（如 of great use）。"
+    "forms": "過去式 used ➔ 過去分詞 used ➔ 現在分詞 using；形容詞 useful（有用的）、useless（無用的）、used（二手的）；名詞 usage（用法）",
+    "examPoint": "【會考核心易混淆片語考點】：1. be used to + V-ing（習慣於……）與 used to + V（過去常常……）為會考必考辨析；2. be used to + V / be used for + V-ing 表「被用來做……」。",
+    "phrases": "use...to V (用……來做……) / used to V (過去常常……) / be used to V-ing (習慣於……) / make good use of (好好利用)",
+    "grammar": "及物動詞，後接受詞；注意字尾不發音的 e 在加 -ing 時需去 e（using），加 -ed 時直接加 d（used）。"
   },
   "wave": {
     "pos": "v. | n.",
-    "forms": "三態 waved, waved, waving（去 e 加 -ing）；名詞 wave（波浪、揮手、熱浪/風潮）；形容詞 wavy（波浪形的、捲曲的）",
-    "examPoint": "【會考核心動詞搭配與語境考點】：1. 作不及物動詞表「揮手/揮動」時，常搭配介系詞 to/at（wave to/at sb. 向某人揮手）或 goodbye（wave goodbye 道別）；2. 作名詞常指海浪（sea waves）或引申為「浪潮/熱浪（a heat wave）」；3. 形容詞 wavy 常考外貌描述（wavy hair 波浪捲髮）。",
-    "phrases": "wave to/at sb. (向某人揮手) / wave goodbye (揮手道別) / wave one's hand (揮手) / a big wave (大浪)",
-    "grammar": "表「揮手」時多作不及物動詞，若要表示「揮動某物（如手、旗子）」則作及物動詞（wave a flag/hand）。"
+    "forms": "過去式 waved ➔ 過去分詞 waved ➔ 現在分詞 waving；形容詞 wavy（波浪形的）；可數名詞 wave（波浪、揮手）",
+    "examPoint": "【會考核心介系詞與語意考點】：1. 向某人揮手常用 wave to/at someone 或 wave goodbye；2. 作名詞可指海浪（ocean waves）或熱浪（heat wave）。",
+    "phrases": "wave to/at (向……揮手) / wave goodbye (揮手道別) / wave one's hand (揮手) / ocean wave (海浪)",
+    "grammar": "既可作不及物動詞（wave to him），也可作及物動詞（wave a flag）；字尾 e 加 -ing 去 e（waving），加過去式加 d（waved）。"
   },
   "wish": {
     "pos": "v. | n.",
-    "forms": "三態 wished, wished, wishing；複數 wishes；名詞 wish（願望、祝願）；形容詞 wishful（一廂情願的）",
-    "examPoint": "【會考核心句型與 hope 辨析考點】：1. 常見祝福句型「wish + 受詞 + 名詞/名詞片語（如 wish you good luck / wish you a Merry Christmas）」；2. 亦可接不定詞「wish to do sth.（希望做某事）」或「wish + 受詞 + to do sth.（希望某人做某事）」；3. 國中階段也需留意 wish 後接與現在事實相反的假設語氣概念（如 I wish I could fly.）。",
-    "phrases": "wish sb. luck/success (祝某人好運/成功) / wish to do sth. (希望做某事) / best wishes (最誠摯的祝福) / make a wish (許願)",
-    "grammar": "作動詞時可接不定詞（to V）或受詞加不定詞（sb. to V），與 hope 不同的是 wish 可直接接「人 + 祝福/願望名詞」（不能說 hope you luck）。"
+    "forms": "過去式 wished ➔ 過去分詞 wished ➔ 現在分詞 wishing；複數 wishes（願望、祝福）；形容詞 wishful（一廂情願的）",
+    "examPoint": "【會考核心句型辨析考點】：1. wish + 受詞 + to V（希望某人做某事）與 wish someone + 名詞（祝某人……，如 wish you luck）；2. 國中常與 hope 辨析：hope to V / hope + that 子句（不直接接人 + to V）。",
+    "phrases": "wish someone luck (祝某人好運) / make a wish (許願) / best wishes (最誠摯的祝福) / wish to V (希望做……)",
+    "grammar": "及物動詞，可接雙賓語（wish you success）或不定詞片語（wish to go）；作名詞「願望、祝福」時為可數名詞，複數加 -es。"
   },
   "chin": {
     "pos": "n.",
-    "forms": "複數 chins；衍生詞 double chin（雙下巴）、chin-up（引體向上）",
-    "examPoint": "【會考核心身體部位與慣用語考點】：1. 身體部位名詞，常與手部動作或姿勢搭配（rest one's chin on one's hand 將下巴托在手上）；2. 慣用語「keep one's chin up（振作起來、別氣餒）」在鼓勵或故事類閱讀中相當實用。",
-    "phrases": "keep one's chin up (振作起來/不氣餒) / rest one's chin on... (把下巴靠/托在……上) / chin up (抬起頭來/加油)",
-    "grammar": "為可數名詞，指單個人的下巴時通常搭配所有格（one's chin）或冠詞 a/the。"
+    "forms": "複數 chins；相關身體部位名詞 cheek（臉頰）、jaw（下顎）、neck（脖子）",
+    "examPoint": "【會考核心身體部位與慣用語考點】：1. 屬可數名詞，指「下巴」，常搭配 rest one's chin on...；2. 閱讀測驗中常見慣用語 keep one's chin up（振作起來、不氣餒）。",
+    "phrases": "keep one's chin up (振作/別氣餒) / rest one's chin on... (把下巴靠在……上) / raise one's chin (抬起下巴) / double chin (雙下巴)",
+    "grammar": "可數名詞，複數直接加 -s；指個人身體部位時通常搭配所有格（my / his / her chin）。"
   },
   "hip": {
     "pos": "n.",
-    "forms": "複數 hips；衍生詞 hip-hop（嘻哈音樂/文化）、hip bone（髖骨）",
-    "examPoint": "【會考核心身體部位與詞彙搭配考點】：1. 指人體的「臀部/髖部」，因人通常有左右兩側，描述姿勢時常以複數 hips 出現（如 hands on one's hips 雙手插腰）；2. 複合詞 hip-hop（嘻哈）為生活與閱讀常見詞彙。",
-    "phrases": "hands on one's hips (雙手插腰) / hip-hop (嘻哈) / on one's hip (在腰/臀側)",
-    "grammar": "為可數名詞，複數為 hips；在描述雙側姿態或服裝剪裁時常使用複數形式。"
+    "forms": "複數 hips；相關身體部位名詞 waist（腰）、leg（腿）、shoulder（肩膀）",
+    "examPoint": "【會考核心身體部位與動作描寫考點】：1. 為可數名詞，指「臀部、髖部」，常與 hands on one's hips（雙手插腰）搭配描寫神態；2. 閱讀理解中常作為人物姿態或情緒線索。",
+    "phrases": "hands on one's hips (雙手插腰) / hip hop (嘻哈音樂/舞蹈) / on one's hip (在臀部旁/抱在腰側) / hip joint (髖關節)",
+    "grammar": "可數名詞，複數直接加 -s；指人身上的部位時常使用複數 hips 或搭配所有格代名詞。"
   }
 };
 
