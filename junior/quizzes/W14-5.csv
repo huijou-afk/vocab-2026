@@ -1,0 +1,52 @@
+﻿"Blooket Import Template",,,,,,,
+Question #,Question Text,Answer 1,Answer 2,Answer 3,Answer 4,Time Limit (sec),Correct Answer(s)
+1,who,誰,[連接詞] 因為,測驗；小考,,20,1
+2,one,一（1）,手腕,測驗；小考,,20,1
+3,two,二（2）,三（3）,測驗；小考,,20,1
+4,three,三（3）,測驗；小考,句子,,20,1
+5,quiz,測驗；小考,[連接詞] 因為,規則；規定,,20,1
+6,rule,規則；規定,手腕,誰,,20,1
+7,sentence,句子,[連接詞] 因為,誰,,20,1
+8,because,[連接詞] 因為,句子,測驗；小考,,20,1
+9,waist,腰,規則；規定,測驗；小考,,20,1
+10,wrist,手腕,一（1）,誰,,20,1
+11,誰,who,three,two,,20,1
+12,一（1）,one,two,sentence,,20,1
+13,二（2）,two,quiz,who,,20,1
+14,三（3）,three,wrist,one,,20,1
+15,測驗；小考,quiz,because,one,,20,1
+16,規則；規定,rule,who,wrist,,20,1
+17,句子,sentence,wrist,three,,20,1
+18,[連接詞] 因為,because,waist,rule,,20,1
+19,腰,waist,because,wrist,,20,1
+20,手腕,wrist,waist,two,,20,1
+21,Find the correct answer 下面哪一個正確？,who,one,because,,20,1
+22,Find the correct answer 下面哪一個正確？,one,waist,quiz,,20,1
+23,Find the correct answer 下面哪一個正確？,two,quiz,wrist,,20,1
+24,Find the correct answer 下面哪一個正確？,three,waist,rule,,20,1
+25,Find the correct answer 下面哪一個正確？,quiz,two,one,,20,1
+26,Find the correct answer 下面哪一個正確？,rule,because,wrist,,20,1
+27,Find the correct answer 下面哪一個正確？,sentence,one,wrist,,20,1
+28,Find the correct answer 下面哪一個正確？,because,three,who,,20,1
+29,Find the correct answer 下面哪一個正確？,waist,because,wrist,,20,1
+30,Find the correct answer 下面哪一個正確？,wrist,quiz,because,,20,1
+31,______ is the teacher standing next to the principal? (站在校長旁邊的那位老師是______？),who,Saturday,mother,,20,1
+32,There is only ______ apple left in the fruit basket. (水果籃裡只剩下______顆蘋果了。),one,enough,banana,,20,1
+33,She has ______ cute cats and one friendly dog at home. (她家裡養了______隻可愛的貓和一隻友善的狗。),two,pig,kitchen,,20,1
+34,He eats ______ balanced meals a day to stay healthy. (他每天吃______餐均衡飲食以維持健康。),three,umbrella,hospital,,20,1
+35,The teacher gave us a short vocabulary ______ this morning. (老師今天早上給我們做了一個簡短的單字______。),quiz,bicycle,elephant,,20,1
+36,All students must follow the classroom rules strictly. (所有學生都必須嚴格遵守______。),rule,winter,library,,20,1
+37,Please write a complete ______ using the new word. (請用這個新單字寫一個完整的______。),sentence,pencil,ocean,,20,1
+38,He was late for school ______ of the heavy traffic jam. (______嚴重的交通堵塞，他上學遲到了。),because,carrot,airplane,,20,1
+39,He fastened the leather belt snugly around his ______. (他把皮帶舒適地繫在______上。),waist,calendar,pillow,,20,1
+40,She wore a shiny silver bracelet around her left ______. (她的左______上戴著一條閃亮的銀手鍊。),wrist,rainbow,dolphin,,20,1
+41,I already invited Tom and Amy to the party; ______ should we call? (我已經邀請湯姆和艾咪來派對了；______我們還該打給誰？),who else,museum,blanket,,20,1
+42,The students walked into the music room ______ quietly. (學生們______安靜地走進音樂教室。),one by one,chicken,mountain,,20,1
+43,Nobody else knows this secret except ______. (除了______之外，沒有別人知道這個秘密。),the two of us,notebook,jacket,,20,1
+44,Her hard work helped her finish in the ______ of the class. (她的努力幫助她在班上拿下______的名次。),top three,strawberry,train,,20,1
+45,Everyone felt surprised when the English teacher gave a ______. (當英文老師突然出______時，大家都感到很驚訝。),pop quiz,garden,window,,20,1
+46,"If everyone can ______, the game will be fair and fun. (如果大家都能______，這個遊戲就會公平又好玩。)",follow the rules,turtle,airport,,20,1
+47,Try to answer the question in a ______ instead of one word. (試著用______回答這個問題，而不是只寫一個字。),complete sentence,cookie,mirror,,20,1
+48,We stayed indoors ______ the heavy rain this afternoon. (今天下午______大雨，我們待在室內。),because of,cloud,monkey,,20,1
+49,He tied a warm coat ______ when he went for a walk. (他去散步時把一件暖和的外套繫在______。),around the waist,sweater,tomato,,20,1
+50,She checked the time on her ______ before leaving the house. (她在出門前看了一下______上的時間。),wrist watch,bridge,bedroom,,20,1
