@@ -15,7 +15,7 @@
       "name": "國中組 (Junior)",
       "badge": "🎓 國中組",
       "folder": "junior",
-      "gemini_url": "https://gemini.google.com/app/0c6cb18b46f41c42",
+      "gemini_url": "https://gemini.google.com/app",
       "filename_hint": "例如：2026_w03d5 (依日期及星期自動生成)",
       "sample_file": "words_junior.txt",
       "prompt_template": "你是一位專業的國中英文會考輔導專家。請根據下方提供的一週單字清單，以「國中教育會考核心重點」為基準，為每個單字生成 `supplementaryData` 會考補充庫：\n\n請以每個單字為 key（如 \"warm\"），生成包含以下四個欄位的物件：\n- forms（變化 / 格位 / 形態）：詳細列出該字的所有三態變化、名複、比較級最高級、詞性衍生字（如動詞轉名詞/形容詞/副詞）、反義詞等。\n- examPoint（🎯 會考常考要點）：鎖定台灣國中會考常見考點（例如：連綴動詞搭配、後置修飾、反義字語境辨析、易混淆字、閱讀測驗高頻慣用語、介系詞搭配等），標題統一格式為 【會考核心...考點】：1. ... 2. ...。\n- phrases（常用片語）：列出 3~4 個該單字最常考的慣用語或動詞片語（需附中文）。\n- grammar（文法補充說明）：1~2 句精闢的文法提醒（例如：及物/不及物用法、接動名詞或不定詞、發音重音位移規則等）。\n\n同時請根據單字分類歸納 4 個封面主題標籤 (category_tags)，格式如 `\"🏷️ 主題名稱 (N字)\"`。\n\n【輸出格式規範】\n請直接回傳乾淨的 JSON 格式（用 ```json 與 ``` 包覆）：\n{{\n  \"category_tags\": [\n    \"🏷️ 氣候與溫度形容詞 (4字)\",\n    \"🏷️ 代名詞與受格 (3字)\",\n    \"🏷️ 道路景緻與幾何 (3字)\"\n  ],\n  \"supplementaryData\": {{\n    \"warm\": {{\n      \"forms\": \"比較級 warmer ➔ 最高級 warmest；名詞 warmth (溫暖)；動詞 warm up (熱身)\",\n      \"examPoint\": \"【會考核心連綴動詞考點】：1. keep warm 句型中 keep 為連綴動詞，後接形容詞 warm... 2. ...\",\n      \"phrases\": \"warm up (熱身/暖和起來) / warm heart (熱心)\",\n      \"grammar\": \"作動詞時可指使體溫或場所變暖和。\"\n    }}\n  }}\n}}\n\n【單字清單】：\n{words}\n\n請勿輸出任何多餘的解釋文字。"

@@ -962,11 +962,11 @@ def parse_input_words(raw_text):
         col0 = parts[0].strip().lower()
         col1 = parts[1].strip().lower()
 
-        # 3. 強效過濾表格欄位標題列
+        # 3. 強效過濾表格欄位標題列（需同時符合前兩欄皆為標題關鍵字，避免誤殺單字如 Chinese / word）
         header_keywords_col0 = ["分類", "單字", "word", "words", "vocab", "vocabulary", "單字名稱", "目標單字"]
         header_keywords_col1 = ["單字", "中文", "詞性", "中文/詞性", "meaning", "chinese", "pos", "詞性與中文", "中文對應", "詞性標籤"]
 
-        if col0 in header_keywords_col0 or col1 in header_keywords_col1 or "單字清單" in line or "欄位標題" in line:
+        if (col0 in header_keywords_col0 and col1 in header_keywords_col1) or "單字清單" in line or "欄位標題" in line:
             print(f"ℹ️ 自動跳過表格欄位標題列: '{line}'")
             continue
 
