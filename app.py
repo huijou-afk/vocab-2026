@@ -1345,17 +1345,22 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       }
     }
 
+    function getSchoolYear(yearNum, monthNum, startMonth = 9) {
+      return monthNum >= startMonth ? yearNum : yearNum - 1;
+    }
+
     function tryAutoFilename(text) {
       if (!text) return;
       const fnInput = document.getElementById('filenameInput');
       
       if (currentTrack === 'junior') {
-        // 國中組：[W03]2026/09/18(五) -> 2026_w03d5
+        // 國中組：[W03]2026/09/18(五) -> 2026_w03d5（學年以 9 月為起始）
         const match = text.match(/(?:日期[：:])?\s*[\[［]?[WwＷｗ]0*(\d+)[\]］]?\s*(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:\(([\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u65e5])\))?/);
         if (match) {
           const weekNum = match[1].padStart(2, '0');
           const week = `w${weekNum}`;
-          const year = match[2];
+          const monthNum = parseInt(match[3], 10);
+          const year = String(getSchoolYear(parseInt(match[2], 10), monthNum, 9));
           const weekdayMap = {'一':'d1', '二':'d2', '三':'d3', '四':'d4', '五':'d5', '六':'d6', '日':'d7'};
           const daySuffix = match[5] && weekdayMap[match[5]] ? weekdayMap[match[5]] : '';
           if (daySuffix) {
@@ -1367,11 +1372,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           }
         }
       } else {
-        // 國小組：[W02]2026/09/07~09/14 -> 2026_ew02
-        const match = text.match(/(?:日期[：:])?\s*[\[［]?[WwＷｗ]0*(\d+)[\]］]?\s*(\d{4})/);
+        // 國小組：[W02]2026/09/07~09/14 -> 2026_ew02（學年以 9 月為起始）
+        const match = text.match(/(?:日期[：:])?\s*[\[［]?[WwＷｗ]0*(\d+)[\]］]?\s*(\d{4})(?:[\/\-](\d{1,2}))?/);
         if (match) {
           const weekNum = match[1].padStart(2, '0');
-          const year = match[2];
+          const rawYear = parseInt(match[2], 10);
+          const monthNum = match[3] ? parseInt(match[3], 10) : 9;
+          const year = String(getSchoolYear(rawYear, monthNum, 9));
           fnInput.value = `${year}_ew${weekNum}`;
         }
       }
@@ -1536,6 +1543,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 </html>
 """
 
+def get_school_year(year: int, month: int, start_month: int = 9) -> int:
+    """依學年起始月份（預設 9 月）換算檔名使用的學年起始年"""
+    return year if month >= start_month else year - 1
+
 def get_auto_filename_py(text, track_id="junior"):
     if not text:
         return ""
@@ -1543,7 +1554,7 @@ def get_auto_filename_py(text, track_id="junior"):
         m = re.search(r'(?:日期[：:])?\s*[\[［]?[WwＷｗ]0*(\d+)[\]］]?\s*(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:\(([\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u65e5])\))?', text)
         if m:
             week = f"w{m.group(1).zfill(2)}"
-            year = m.group(2)
+            year = str(get_school_year(int(m.group(2)), int(m.group(3)), start_month=9))
             w_map = {'一':'d1', '二':'d2', '三':'d3', '四':'d4', '五':'d5', '六':'d6', '日':'d7'}
             d_suffix = w_map.get(m.group(5), '') if m.group(5) else ''
             if d_suffix:
@@ -1551,10 +1562,12 @@ def get_auto_filename_py(text, track_id="junior"):
             else:
                 return f"{year}_{week}_{m.group(3).zfill(2)}{m.group(4).zfill(2)}"
     else:
-        m = re.search(r'(?:日期[：:])?\s*[\[［]?[WwＷｗ]0*(\d+)[\]］]?\s*(\d{4})', text)
+        m = re.search(r'(?:日期[：:])?\s*[\[［]?[WwＷｗ]0*(\d+)[\]］]?\s*(\d{4})(?:[\/\-](\d{1,2}))?', text)
         if m:
             w_num = m.group(1).zfill(2)
-            year = m.group(2)
+            raw_year = int(m.group(2))
+            month_num = int(m.group(3)) if m.group(3) else 9
+            year = str(get_school_year(raw_year, month_num, start_month=9))
             return f"{year}_ew{w_num}"
     return ""
 
