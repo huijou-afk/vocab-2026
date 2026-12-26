@@ -961,5 +961,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "september": "audio/2026_w10d1/01_september_word.mp3",
+  "the new school year starts in september in taiwan.": "audio/2026_w10d1/01_september_sent.mp3",
+  "october": "audio/2026_w10d1/02_october_word.mp3",
+  "double tenth day is celebrated in taiwan in october.": "audio/2026_w10d1/02_october_sent.mp3",
+  "november": "audio/2026_w10d1/03_november_word.mp3",
+  "thanksgiving day is celebrated on the fourth thursday in november.": "audio/2026_w10d1/03_november_sent.mp3",
+  "december": "audio/2026_w10d1/04_december_word.mp3",
+  "christmas is one of the most exciting holidays in december.": "audio/2026_w10d1/04_december_sent.mp3",
+  "ant": "audio/2026_w10d1/05_ant_word.mp3",
+  "a tiny ant was carrying a piece of bread crumb across the floor.": "audio/2026_w10d1/05_ant_sent.mp3",
+  "bat": "audio/2026_w10d1/06_bat_word.mp3",
+  "bats usually sleep during the day and fly out at night.": "audio/2026_w10d1/06_bat_sent.mp3",
+  "bug": "audio/2026_w10d1/07_bug_word.mp3",
+  "don't bug your brother while he is studying for exams.": "audio/2026_w10d1/07_bug_sent.mp3",
+  "butterfly": "audio/2026_w10d1/08_butterfly_word.mp3",
+  "i always have butterflies in my stomach before giving a speech.": "audio/2026_w10d1/08_butterfly_sent.mp3",
+  "traditional": "audio/2026_w10d1/09_traditional_word.mp3",
+  "dragon boat festival is an important traditional holiday in taiwan.": "audio/2026_w10d1/09_traditional_sent.mp3",
+  "whole": "audio/2026_w10d1/10_whole_word.mp3",
+  "the whole family went to the mountains for a weekend trip.": "audio/2026_w10d1/10_whole_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

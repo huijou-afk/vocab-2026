@@ -962,5 +962,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "open": "audio/2026_w12d4/01_open_word.mp3",
+  "please open your english textbook to page twenty.": "audio/2026_w12d4/01_open_sent.mp3",
+  "study": "audio/2026_w12d4/02_study_word.mp3",
+  "she studies hard every night to achieve high grades.": "audio/2026_w12d4/02_study_sent.mp3",
+  "take": "audio/2026_w12d4/03_take_word.mp3",
+  "remember to take an umbrella with you before going out.": "audio/2026_w12d4/03_take_sent.mp3",
+  "walk": "audio/2026_w12d4/04_walk_word.mp3",
+  "we often walk along the river bank after dinner.": "audio/2026_w12d4/04_walk_sent.mp3",
+  "kiss": "audio/2026_w12d4/05_kiss_word.mp3",
+  "mother gave her little boy a warm kiss on his cheek.": "audio/2026_w12d4/05_kiss_sent.mp3",
+  "lead": "audio/2026_w12d4/06_lead_word.mp3",
+  "the brave captain led the team to final victory.": "audio/2026_w12d4/06_lead_sent.mp3",
+  "leave": "audio/2026_w12d4/07_leave_word.mp3",
+  "the train for hualien leaves the station at ten o'clock.": "audio/2026_w12d4/07_leave_sent.mp3",
+  "lend": "audio/2026_w12d4/08_lend_word.mp3",
+  "could you please lend me your eraser for a minute?": "audio/2026_w12d4/08_lend_sent.mp3",
+  "surprised": "audio/2026_w12d4/09_surprised_word.mp3",
+  "we were very surprised to hear the shocking news.": "audio/2026_w12d4/09_surprised_sent.mp3",
+  "salty": "audio/2026_w12d4/10_salty_word.mp3",
+  "eating too much salty food is bad for your blood pressure.": "audio/2026_w12d4/10_salty_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

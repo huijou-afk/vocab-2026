@@ -774,5 +774,108 @@
       }
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "card": "audio/2026_w03d2/01_card_word.mp3",
+  "i sent a thank-you card to my teacher on teacher's day.": "audio/2026_w03d2/01_card_sent.mp3",
+  "bag": "audio/2026_w03d2/02_bag_word.mp3",
+  "she packed her sports clothes into a canvas bag.": "audio/2026_w03d2/02_bag_sent.mp3",
+  "box": "audio/2026_w03d2/03_box_word.mp3",
+  "he put all his old toys into a large paper box.": "audio/2026_w03d2/03_box_sent.mp3",
+  "bus": "audio/2026_w03d2/04_bus_word.mp3",
+  "many students take the bus to school every morning.": "audio/2026_w03d2/04_bus_sent.mp3",
+  "sign": "audio/2026_w03d2/05_sign_word.mp3",
+  "the sign at the door says no smoking inside.": "audio/2026_w03d2/05_sign_sent.mp3",
+  "tail": "audio/2026_w03d2/06_tail_word.mp3",
+  "the friendly dog wagged its tail happily.": "audio/2026_w03d2/06_tail_sent.mp3",
+  "tape": "audio/2026_w03d2/07_tape_word.mp3",
+  "she used sticky tape to stick the poster on the wall.": "audio/2026_w03d2/07_tape_sent.mp3",
+  "video": "audio/2026_w03d2/08_video_word.mp3",
+  "the teacher played an educational video for the class.": "audio/2026_w03d2/08_video_sent.mp3",
+  "role": "audio/2026_w03d2/09_role_word.mp3",
+  "teachers play an important role in students' lives.": "audio/2026_w03d2/09_role_sent.mp3",
+  "difficulty": "audio/2026_w03d2/10_difficulty_word.mp3",
+  "he had difficulty solving the difficult math problem.": "audio/2026_w03d2/10_difficulty_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

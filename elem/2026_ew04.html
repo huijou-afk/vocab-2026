@@ -929,5 +929,128 @@
       render();
     });
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "grandfather": "audio/2026_ew04/01_grandfather_word.mp3",
+  "my grandfather loves planting vegetables in his garden.": "audio/2026_ew04/01_grandfather_sent.mp3",
+  "grandpa": "audio/2026_ew04/02_grandpa_word.mp3",
+  "grandpa tells us interesting stories every evening.": "audio/2026_ew04/02_grandpa_sent.mp3",
+  "grandmother": "audio/2026_ew04/03_grandmother_word.mp3",
+  "my grandmother makes the most delicious apple pie.": "audio/2026_ew04/03_grandmother_sent.mp3",
+  "grandma": "audio/2026_ew04/04_grandma_word.mp3",
+  "grandma taught me how to knit a warm scarf.": "audio/2026_ew04/04_grandma_sent.mp3",
+  "baby": "audio/2026_ew04/05_baby_word.mp3",
+  "the baby fell asleep peacefully in the crib.": "audio/2026_ew04/05_baby_sent.mp3",
+  "family": "audio/2026_ew04/06_family_word.mp3",
+  "i have a happy family with four members.": "audio/2026_ew04/06_family_sent.mp3",
+  "out": "audio/2026_ew04/07_out_word.mp3",
+  "he took his wallet out of his pocket.": "audio/2026_ew04/07_out_sent.mp3",
+  "outside": "audio/2026_ew04/08_outside_word.mp3",
+  "the children are playing badminton outside the house.": "audio/2026_ew04/08_outside_sent.mp3",
+  "under": "audio/2026_ew04/09_under_word.mp3",
+  "the cat is sleeping under the wooden table.": "audio/2026_ew04/09_under_sent.mp3",
+  "in": "audio/2026_ew04/10_in_word.mp3",
+  "we stayed in the classroom during the rain.": "audio/2026_ew04/10_in_sent.mp3",
+  "movie theater": "audio/2026_ew04/11_movie_theater_word.mp3",
+  "we bought tickets at the movie theater to watch the latest animation.": "audio/2026_ew04/11_movie_theater_sent.mp3",
+  "museum": "audio/2026_ew04/12_museum_word.mp3",
+  "the national palace museum houses thousands of precious ancient artworks.": "audio/2026_ew04/12_museum_sent.mp3",
+  "office": "audio/2026_ew04/13_office_word.mp3",
+  "my father works hard at his computer in the office every day.": "audio/2026_ew04/13_office_sent.mp3",
+  "police station": "audio/2026_ew04/14_police_station_word.mp3",
+  "the lost little girl was brought safely to the police station.": "audio/2026_ew04/14_police_station_sent.mp3",
+  "post office": "audio/2026_ew04/15_post_office_word.mp3",
+  "i need to go to the post office to mail a birthday gift to my cousin.": "audio/2026_ew04/15_post_office_sent.mp3",
+  "restaurant": "audio/2026_ew04/16_restaurant_word.mp3",
+  "we reserved a table at our favorite seafood restaurant for mom's birthday.": "audio/2026_ew04/16_restaurant_sent.mp3",
+  "school": "audio/2026_ew04/17_school_word.mp3",
+  "students walk happily into the school gate every morning.": "audio/2026_ew04/17_school_sent.mp3",
+  "shop": "audio/2026_ew04/18_shop_word.mp3",
+  "she bought a lovely postcard from the souvenir shop.": "audio/2026_ew04/18_shop_sent.mp3",
+  "station": "audio/2026_ew04/19_station_word.mp3",
+  "we will meet our teacher at the station entrance at eight o'clock.": "audio/2026_ew04/19_station_sent.mp3",
+  "stop": "audio/2026_ew04/20_stop_word.mp3",
+  "please stop talking and pay attention to what the teacher is explaining.": "audio/2026_ew04/20_stop_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

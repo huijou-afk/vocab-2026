@@ -962,5 +962,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "chinese": "audio/2026_w14d3/01_chinese_word.mp3",
+  "learning chinese grammar is challenging but interesting for foreigners.": "audio/2026_w14d3/01_chinese_sent.mp3",
+  "english": "audio/2026_w14d3/02_english_word.mp3",
+  "practicing daily conversation improves your english quickly.": "audio/2026_w14d3/02_english_sent.mp3",
+  "computer": "audio/2026_w14d3/03_computer_word.mp3",
+  "he uses a computer to write reports and search for information.": "audio/2026_w14d3/03_computer_sent.mp3",
+  "marker": "audio/2026_w14d3/04_marker_word.mp3",
+  "the teacher used a red marker to highlight key points on the board.": "audio/2026_w14d3/04_marker_sent.mp3",
+  "treat": "audio/2026_w14d3/05_treat_word.mp3",
+  "we should always treat everyone with kindness and respect.": "audio/2026_w14d3/05_treat_sent.mp3",
+  "use": "audio/2026_w14d3/06_use_word.mp3",
+  "you can use this dictionary to look up unfamiliar words.": "audio/2026_w14d3/06_use_sent.mp3",
+  "wave": "audio/2026_w14d3/07_wave_word.mp3",
+  "she smiled and waved to her friends as the train departed.": "audio/2026_w14d3/07_wave_sent.mp3",
+  "wish": "audio/2026_w14d3/08_wish_word.mp3",
+  "i wish you the best of luck in your upcoming exam.": "audio/2026_w14d3/08_wish_sent.mp3",
+  "chin": "audio/2026_w14d3/09_chin_word.mp3",
+  "he rested his chin on his hand while thinking about the math problem.": "audio/2026_w14d3/09_chin_sent.mp3",
+  "hip": "audio/2026_w14d3/10_hip_word.mp3",
+  "she stood with her hands on her hips, waiting impatiently.": "audio/2026_w14d3/10_hip_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

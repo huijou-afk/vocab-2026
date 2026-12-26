@@ -860,5 +860,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "rainy": "audio/2026_w04d2/01_rainy_word.mp3",
+  "you had better carry a raincoat on rainy days.": "audio/2026_w04d2/01_rainy_sent.mp3",
+  "wind": "audio/2026_w04d2/02_wind_word.mp3",
+  "a gust of strong wind blew my paper hat away.": "audio/2026_w04d2/02_wind_sent.mp3",
+  "wet": "audio/2026_w04d2/03_wet_word.mp3",
+  "don't sit on the bench; the wet paint has not dried yet.": "audio/2026_w04d2/03_wet_sent.mp3",
+  "sun": "audio/2026_w04d2/04_sun_word.mp3",
+  "the warm morning sun came through the window.": "audio/2026_w04d2/04_sun_sent.mp3",
+  "city": "audio/2026_w04d2/05_city_word.mp3",
+  "taipei is a bustling and lively modern city.": "audio/2026_w04d2/05_city_sent.mp3",
+  "club": "audio/2026_w04d2/06_club_word.mp3",
+  "he decided to join the school drama club this semester.": "audio/2026_w04d2/06_club_sent.mp3",
+  "country": "audio/2026_w04d2/07_country_word.mp3",
+  "every country has its own unique traditions and culture.": "audio/2026_w04d2/07_country_sent.mp3",
+  "farm": "audio/2026_w04d2/08_farm_word.mp3",
+  "my uncle raises lots of chickens and cows on his farm.": "audio/2026_w04d2/08_farm_sent.mp3",
+  "everywhere": "audio/2026_w04d2/09_everywhere_word.mp3",
+  "i looked everywhere for my lost cat, but i couldn't find it.": "audio/2026_w04d2/09_everywhere_sent.mp3",
+  "up": "audio/2026_w04d2/10_up_word.mp3",
+  "he looked up at the night sky to admire the stars.": "audio/2026_w04d2/10_up_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

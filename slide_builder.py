@@ -1171,10 +1171,140 @@ def extract_json_data(enrichment_json_str):
 
     return None
 
-def assemble_html(track_id, week_title, parsed_words, enrichment_json_str):
+def inject_mp3_audio_support(html_code, parsed_words, audio_map):
+    """
+    將 Edge-TTS 真人語音 MP3 播放引擎（含斷網自動退回 Web Speech API）注入 HTML 投影片。
+    具備完全冪等性：若範本或舊檔已含 <script id="edge-tts-audio-engine"> 會自動清除後重新注入。
+    """
+    # 1. 清除舊有注入區塊（避免範本殘留）
+    html_code = re.sub(
+        r'\s*<script\s+id="edge-tts-audio-engine">[\s\S]*?</script>\s*',
+        '\n',
+        html_code,
+    )
+
+    if not audio_map:
+        return html_code
+
+    # 2. 建立 normalized_text -> mp3_rel_path 對照表（同時支援單字與例句）
+    text_to_mp3 = {}
+    for item in parsed_words:
+        w = (item.get("word") or "").strip()
+        if not w:
+            continue
+        entry = audio_map.get(w) or {}
+        if entry.get("word"):
+            w_key = re.sub(r'\s+', ' ', w).strip().lower()
+            text_to_mp3[w_key] = entry["word"]
+        sen = item.get("sentence", "")
+        if isinstance(sen, dict):
+            sen = sen.get("en", "")
+        sen = (sen or "").strip()
+        if sen and entry.get("sentence"):
+            s_key = re.sub(r'\s+', ' ', sen).strip().lower()
+            text_to_mp3[s_key] = entry["sentence"]
+
+    if not text_to_mp3:
+        return html_code
+
+    map_json = json.dumps(text_to_mp3, ensure_ascii=False, indent=2)
+    audio_script = f"""  <script id="edge-tts-audio-engine">
+  (function() {{
+    const AUDIO_TEXT_MAP = {map_json};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {{
+      return String(t || '').trim().replace(/\\s+/g, ' ').toLowerCase();
+    }}
+
+    function _stopMp3() {{
+      try {{
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      }} catch (e) {{}}
+    }}
+
+    function _playMp3WithFallback(src, fallbackFn, args) {{
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {{
+        window.stopSpeech();
+      }} else if ('speechSynthesis' in window) {{
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }}
+
+      return new Promise((resolve) => {{
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {{
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        }};
+
+        _audioPlayer.onended = () => {{ cleanup(); resolve(); }};
+        _audioPlayer.onerror = () => {{
+          cleanup();
+          if (typeof fallbackFn === 'function') {{
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          }} else {{
+            resolve();
+          }}
+        }};
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {{
+          p.catch((err) => {{
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {{
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            }} else {{
+              resolve();
+            }}
+          }});
+        }}
+      }});
+    }}
+
+    function _wrapSpeechFn(fnName) {{
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {{
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {{
+          return _playMp3WithFallback(src, orig, arguments);
+        }}
+        _stopMp3();
+        return orig.apply(this, arguments);
+      }};
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }}
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  }})();
+  </script>
+"""
+
+    if "</body>" in html_code:
+        html_code = html_code.replace("</body>", audio_script + "</body>", 1)
+    else:
+        html_code += "\n" + audio_script
+    return html_code
+
+
+def assemble_html(track_id, week_title, parsed_words, enrichment_json_str, audio_map=None):
     if track_id == "junior":
-        return assemble_html_junior(week_title, parsed_words, enrichment_json_str)
-    return assemble_html_elem(week_title, parsed_words, enrichment_json_str)
+        html = assemble_html_junior(week_title, parsed_words, enrichment_json_str)
+    else:
+        html = assemble_html_elem(week_title, parsed_words, enrichment_json_str)
+    return inject_mp3_audio_support(html, parsed_words, audio_map)
 
 def assemble_html_elem(week_title, parsed_words, enrichment_json_str):
     extracted_categories = list(dict.fromkeys([item["category"] for item in parsed_words if item["category"]]))

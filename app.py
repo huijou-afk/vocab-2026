@@ -12,6 +12,7 @@ from gemini_automator import GeminiAutomator
 from git_handler import GitHandler
 import slide_builder
 import quiz_builder
+import tts_generator
 
 BASE_DIR = Path(os.environ.get("VOCAB_PROJECT_DIR", Path(__file__).parent.resolve()))
 CONFIG_FILE = BASE_DIR / "config.json"
@@ -330,17 +331,30 @@ class AppAPI:
                     self._log_js("❌ 未能成功取得 Gemini 的 AI 創意欄位。")
                     return
 
-                self._log_js("🎉 成功取得 Gemini AI 創意欄位！正在由本機組裝 100% 精準的 HTML 投影片...")
+                self._log_js("🎉 成功取得 Gemini AI 創意欄位！正在生成 Edge-TTS 真人語音 MP3...")
+                filename = custom_filename.strip() if custom_filename else None
+                slide_stem = Path(filename).stem if filename else f"vocab_slide_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+                if not filename:
+                    filename = f"{slide_stem}.html"
+
+                audio_map = tts_generator.generate_audio_for_slide(
+                    parsed_words,
+                    base_folder=BASE_DIR / target_folder,
+                    slide_stem=slide_stem,
+                    log_cb=self._log_js,
+                )
+
+                self._log_js("🔧 正在由本機組裝 100% 精準的 HTML 投影片...")
 
                 html = slide_builder.assemble_html(
                     track_id=track_id,
                     week_title=week_title,
                     parsed_words=parsed_words,
-                    enrichment_json_str=raw_response
+                    enrichment_json_str=raw_response,
+                    audio_map=audio_map,
                 )
 
                 self._log_js(f"🎉 成功組裝 HTML 投影片！總長度 {len(html)} 字元。")
-                filename = custom_filename.strip() if custom_filename else None
                 saved_file = git.save_html(html, filename=filename, folder=target_folder)
                 self.latest_html_file = saved_file
                 self.pending_file = saved_file

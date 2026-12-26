@@ -957,5 +957,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "may": "audio/2026_w09d5/01_may_word.mp3",
+  "mother's day is celebrated on the second sunday in may.": "audio/2026_w09d5/01_may_sent.mp3",
+  "june": "audio/2026_w09d5/02_june_word.mp3",
+  "senior high students usually graduate from school in june.": "audio/2026_w09d5/02_june_sent.mp3",
+  "july": "audio/2026_w09d5/03_july_word.mp3",
+  "summer vacation for students usually starts in july.": "audio/2026_w09d5/03_july_sent.mp3",
+  "august": "audio/2026_w09d5/04_august_word.mp3",
+  "father's day is celebrated on the eighth of august in taiwan.": "audio/2026_w09d5/04_august_sent.mp3",
+  "still": "audio/2026_w09d5/05_still_word.mp3",
+  "i still remember the wonderful trip we took together last year.": "audio/2026_w09d5/05_still_sent.mp3",
+  "then": "audio/2026_w09d5/06_then_word.mp3",
+  "finish your homework first, and then you can watch tv.": "audio/2026_w09d5/06_then_sent.mp3",
+  "twice": "audio/2026_w09d5/07_twice_word.mp3",
+  "you should always think twice before making important decisions.": "audio/2026_w09d5/07_twice_sent.mp3",
+  "yet": "audio/2026_w09d5/08_yet_word.mp3",
+  "the school bus has not arrived at the stop yet.": "audio/2026_w09d5/08_yet_sent.mp3",
+  "naughty": "audio/2026_w09d5/09_naughty_word.mp3",
+  "the naughty cat knocked over the flower vase on the table.": "audio/2026_w09d5/09_naughty_sent.mp3",
+  "curious": "audio/2026_w09d5/10_curious_word.mp3",
+  "children are naturally curious about the world around them.": "audio/2026_w09d5/10_curious_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

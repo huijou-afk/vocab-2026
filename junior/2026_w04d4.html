@@ -864,5 +864,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "jacket": "audio/2026_w04d4/01_jacket_word.mp3",
+  "you had better put on a jacket because the evening is chilly.": "audio/2026_w04d4/01_jacket_sent.mp3",
+  "dress": "audio/2026_w04d4/02_dress_word.mp3",
+  "she wore a pretty pink dress to her classmate's birthday party.": "audio/2026_w04d4/02_dress_sent.mp3",
+  "shirt": "audio/2026_w04d4/03_shirt_word.mp3",
+  "my father wears a clean white shirt and a tie to work every day.": "audio/2026_w04d4/03_shirt_sent.mp3",
+  "shorts": "audio/2026_w04d4/04_shorts_word.mp3",
+  "he likes wearing cool shorts and sandals when staying at home.": "audio/2026_w04d4/04_shorts_sent.mp3",
+  "room": "audio/2026_w04d4/05_room_word.mp3",
+  "please keep your own bedroom clean and tidy every day.": "audio/2026_w04d4/05_room_sent.mp3",
+  "taiwan": "audio/2026_w04d4/06_taiwan_word.mp3",
+  "taiwan is famous around the world for its delicious night market snacks.": "audio/2026_w04d4/06_taiwan_sent.mp3",
+  "u.k.": "audio/2026_w04d4/07_u_k_word.mp3",
+  "london is the capital and largest city of the u.k.": "audio/2026_w04d4/07_u_k_sent.mp3",
+  "u.s.a.": "audio/2026_w04d4/08_u_s_a_word.mp3",
+  "the u.s.a. consists of fifty individual states.": "audio/2026_w04d4/08_u_s_a_sent.mp3",
+  "message": "audio/2026_w04d4/09_message_word.mp3",
+  "can i take a message for mr. wang since he is busy?": "audio/2026_w04d4/09_message_sent.mp3",
+  "album": "audio/2026_w04d4/10_album_word.mp3",
+  "we looked through the old family photo album and recalled happy memories.": "audio/2026_w04d4/10_album_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

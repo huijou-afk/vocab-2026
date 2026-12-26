@@ -1228,5 +1228,128 @@
       fitPresentationStage();
     });
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "long": "audio/2026_ew11/01_long_word.mp3",
+  "she has beautiful long black hair.": "audio/2026_ew11/01_long_sent.mp3",
+  "smart": "audio/2026_ew11/02_smart_word.mp3",
+  "he is smart enough to solve this tricky riddle.": "audio/2026_ew11/02_smart_sent.mp3",
+  "cute": "audio/2026_ew11/03_cute_word.mp3",
+  "the cute kitten is sleeping soundly on the chair.": "audio/2026_ew11/03_cute_sent.mp3",
+  "beautiful": "audio/2026_ew11/04_beautiful_word.mp3",
+  "we watched the beautiful sunset at the beach.": "audio/2026_ew11/04_beautiful_sent.mp3",
+  "good": "audio/2026_ew11/05_good_word.mp3",
+  "eating vegetables is good for your health.": "audio/2026_ew11/05_good_sent.mp3",
+  "bad": "audio/2026_ew11/06_bad_word.mp3",
+  "staying up late is a bad habit for students.": "audio/2026_ew11/06_bad_sent.mp3",
+  "high": "audio/2026_ew11/07_high_word.mp3",
+  "taipei 101 is one of the highest buildings in taiwan.": "audio/2026_ew11/07_high_sent.mp3",
+  "free": "audio/2026_ew11/08_free_word.mp3",
+  "feel free to ask questions if you don't understand.": "audio/2026_ew11/08_free_sent.mp3",
+  "mad": "audio/2026_ew11/09_mad_word.mp3",
+  "mom was mad at me because i broke the dish.": "audio/2026_ew11/09_mad_sent.mp3",
+  "leg": "audio/2026_ew11/10_leg_word.mp3",
+  "he hurt his right leg while playing soccer yesterday.": "audio/2026_ew11/10_leg_sent.mp3",
+  "foot": "audio/2026_ew11/11_foot_word.mp3",
+  "we decided to go to the night market on foot.": "audio/2026_ew11/11_foot_sent.mp3",
+  "hair": "audio/2026_ew11/12_hair_word.mp3",
+  "she has beautiful long black hair and a bright smile.": "audio/2026_ew11/12_hair_sent.mp3",
+  "head": "audio/2026_ew11/13_head_word.mp3",
+  "he shook his head because he didn't know the answer.": "audio/2026_ew11/13_head_sent.mp3",
+  "mouth": "audio/2026_ew11/14_mouth_word.mp3",
+  "the dentist asked the little boy to open his mouth wide.": "audio/2026_ew11/14_mouth_sent.mp3",
+  "teeth": "audio/2026_ew11/15_teeth_word.mp3",
+  "you should brush your teeth at least twice a day.": "audio/2026_ew11/15_teeth_sent.mp3",
+  "tooth": "audio/2026_ew11/16_tooth_word.mp3",
+  "the little girl lost her first baby tooth yesterday.": "audio/2026_ew11/16_tooth_sent.mp3",
+  "headache": "audio/2026_ew11/17_headache_word.mp3",
+  "i have a terrible headache, so i need to take a rest.": "audio/2026_ew11/17_headache_sent.mp3",
+  "hurt": "audio/2026_ew11/18_hurt_word.mp3",
+  "he hurt his knee while playing basketball this afternoon.": "audio/2026_ew11/18_hurt_sent.mp3",
+  "strong": "audio/2026_ew11/19_strong_word.mp3",
+  "he works out every day to keep his body strong and fit.": "audio/2026_ew11/19_strong_sent.mp3",
+  "toothache": "audio/2026_ew11/20_toothache_word.mp3",
+  "i had a bad toothache, so i went to see the dentist.": "audio/2026_ew11/20_toothache_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

@@ -1228,5 +1228,128 @@
       fitPresentationStage();
     });
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "egg": "audio/2026_ew15/01_egg_word.mp3",
+  "mother cooked a boiled egg and toast for breakfast.": "audio/2026_ew15/01_egg_sent.mp3",
+  "tea": "audio/2026_ew15/02_tea_word.mp3",
+  "grandfather enjoys drinking hot black tea every afternoon.": "audio/2026_ew15/02_tea_sent.mp3",
+  "cake": "audio/2026_ew15/03_cake_word.mp3",
+  "passing the simple english test was a piece of cake for him.": "audio/2026_ew15/03_cake_sent.mp3",
+  "fish": "audio/2026_ew15/04_fish_word.mp3",
+  "we saw many colorful fish swimming in the coral reef.": "audio/2026_ew15/04_fish_sent.mp3",
+  "milk": "audio/2026_ew15/05_milk_word.mp3",
+  "drinking a glass of warm milk before sleep helps you rest well.": "audio/2026_ew15/05_milk_sent.mp3",
+  "apple": "audio/2026_ew15/06_apple_word.mp3",
+  "she peeled a sweet red apple and shared it with me.": "audio/2026_ew15/06_apple_sent.mp3",
+  "juice": "audio/2026_ew15/07_juice_word.mp3",
+  "would you like a glass of iced apple juice?": "audio/2026_ew15/07_juice_sent.mp3",
+  "pizza": "audio/2026_ew15/08_pizza_word.mp3",
+  "we ordered a large cheese pizza for the birthday party.": "audio/2026_ew15/08_pizza_sent.mp3",
+  "banana": "audio/2026_ew15/09_banana_word.mp3",
+  "monkeys love eating sweet yellow bananas.": "audio/2026_ew15/09_banana_sent.mp3",
+  "bread": "audio/2026_ew15/10_bread_word.mp3",
+  "she spread some sweet strawberry jam on the bread.": "audio/2026_ew15/10_bread_sent.mp3",
+  "television": "audio/2026_ew15/11_television_word.mp3",
+  "don't watch television for too long; it's bad for your eyes.": "audio/2026_ew15/11_television_sent.mp3",
+  "trash": "audio/2026_ew15/12_trash_word.mp3",
+  "please throw the empty bottles into the trash can.": "audio/2026_ew15/12_trash_sent.mp3",
+  "wall": "audio/2026_ew15/13_wall_word.mp3",
+  "we hung a world map on the classroom wall.": "audio/2026_ew15/13_wall_sent.mp3",
+  "french fries": "audio/2026_ew15/14_french_fries_word.mp3",
+  "he dipped his hot french fries in tomato ketchup.": "audio/2026_ew15/14_french_fries_sent.mp3",
+  "beef": "audio/2026_ew15/15_beef_word.mp3",
+  "beef noodle soup is one of taiwan's most famous delicacies.": "audio/2026_ew15/15_beef_sent.mp3",
+  "candy": "audio/2026_ew15/16_candy_word.mp3",
+  "eating too much sweet candy can easily cause tooth decay.": "audio/2026_ew15/16_candy_sent.mp3",
+  "chocolate": "audio/2026_ew15/17_chocolate_word.mp3",
+  "he bought a box of delicious chocolates for his mother.": "audio/2026_ew15/17_chocolate_sent.mp3",
+  "coffee": "audio/2026_ew15/18_coffee_word.mp3",
+  "dad likes drinking a cup of black coffee every morning.": "audio/2026_ew15/18_coffee_sent.mp3",
+  "dumpling": "audio/2026_ew15/19_dumpling_word.mp3",
+  "we ate a plate of hot dumplings for lunch.": "audio/2026_ew15/19_dumpling_sent.mp3",
+  "fruit": "audio/2026_ew15/20_fruit_word.mp3",
+  "eating fresh fruit every day is good for your digestion.": "audio/2026_ew15/20_fruit_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

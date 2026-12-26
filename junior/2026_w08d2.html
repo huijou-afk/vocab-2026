@@ -952,5 +952,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "milk": "audio/2026_w08d2/01_milk_word.mp3",
+  "drinking a glass of warm milk before sleep helps you rest well.": "audio/2026_w08d2/01_milk_sent.mp3",
+  "apple": "audio/2026_w08d2/02_apple_word.mp3",
+  "she peeled a sweet red apple and shared it with me.": "audio/2026_w08d2/02_apple_sent.mp3",
+  "juice": "audio/2026_w08d2/03_juice_word.mp3",
+  "would you like a glass of iced apple juice?": "audio/2026_w08d2/03_juice_sent.mp3",
+  "pizza": "audio/2026_w08d2/04_pizza_word.mp3",
+  "we ordered a large cheese pizza for the birthday party.": "audio/2026_w08d2/04_pizza_sent.mp3",
+  "stairs": "audio/2026_w08d2/05_stairs_word.mp3",
+  "you should take the stairs instead of the elevator for exercise.": "audio/2026_w08d2/05_stairs_sent.mp3",
+  "yard": "audio/2026_w08d2/06_yard_word.mp3",
+  "the dog is running happily around the green yard.": "audio/2026_w08d2/06_yard_sent.mp3",
+  "mine": "audio/2026_w08d2/07_mine_word.mp3",
+  "this pencil case belongs to tom, but that blue pen is mine.": "audio/2026_w08d2/07_mine_sent.mp3",
+  "bean": "audio/2026_w08d2/08_bean_word.mp3",
+  "green beans are rich in fiber and vitamins.": "audio/2026_w08d2/08_bean_sent.mp3",
+  "earthquake": "audio/2026_w08d2/09_earthquake_word.mp3",
+  "we learned what to do during an earthquake at school.": "audio/2026_w08d2/09_earthquake_sent.mp3",
+  "ocean": "audio/2026_w08d2/10_ocean_word.mp3",
+  "the vast ocean looked peaceful under the morning sunshine.": "audio/2026_w08d2/10_ocean_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

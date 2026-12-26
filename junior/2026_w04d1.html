@@ -853,5 +853,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "hot": "audio/2026_w04d1/01_hot_word.mp3",
+  "taiwan is usually very hot and humid in summer.": "audio/2026_w04d1/01_hot_sent.mp3",
+  "sunny": "audio/2026_w04d1/02_sunny_word.mp3",
+  "we decided to go hiking on this sunny saturday morning.": "audio/2026_w04d1/02_sunny_sent.mp3",
+  "windy": "audio/2026_w04d1/03_windy_word.mp3",
+  "it was so windy that my umbrella blew inside out.": "audio/2026_w04d1/03_windy_sent.mp3",
+  "cloudy": "audio/2026_w04d1/04_cloudy_word.mp3",
+  "the sky looks cloudy, so it might rain soon.": "audio/2026_w04d1/04_cloudy_sent.mp3",
+  "sail": "audio/2026_w04d1/05_sail_word.mp3",
+  "the brave sailors will sail across the pacific ocean.": "audio/2026_w04d1/05_sail_sent.mp3",
+  "scooter": "audio/2026_w04d1/06_scooter_word.mp3",
+  "many commuters in taiwan ride a scooter to work.": "audio/2026_w04d1/06_scooter_sent.mp3",
+  "america": "audio/2026_w04d1/07_america_word.mp3",
+  "she plans to study in america after graduating from senior high school.": "audio/2026_w04d1/07_america_sent.mp3",
+  "china": "audio/2026_w04d1/08_china_word.mp3",
+  "the great wall is one of the most famous sights in china.": "audio/2026_w04d1/08_china_sent.mp3",
+  "triangle": "audio/2026_w04d1/09_triangle_word.mp3",
+  "the road traffic warning sign is in the shape of a triangle.": "audio/2026_w04d1/09_triangle_sent.mp3",
+  "anywhere": "audio/2026_w04d1/10_anywhere_word.mp3",
+  "i cannot find my keys anywhere in the living room.": "audio/2026_w04d1/10_anywhere_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

@@ -955,5 +955,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "basketball": "audio/2026_w09d3/01_basketball_word.mp3",
+  "they spend every saturday afternoon playing basketball together.": "audio/2026_w09d3/01_basketball_sent.mp3",
+  "birthday": "audio/2026_w09d3/02_birthday_word.mp3",
+  "we prepared a surprise birthday party for our teacher.": "audio/2026_w09d3/02_birthday_sent.mp3",
+  "date": "audio/2026_w09d3/03_date_word.mp3",
+  "please write the current date at the top of the test paper.": "audio/2026_w09d3/03_date_sent.mp3",
+  "week": "audio/2026_w09d3/04_week_word.mp3",
+  "she goes to the public library twice a week to read.": "audio/2026_w09d3/04_week_sent.mp3",
+  "day": "audio/2026_w09d3/05_day_word.mp3",
+  "have a nice day and enjoy your school trip!": "audio/2026_w09d3/05_day_sent.mp3",
+  "ago": "audio/2026_w09d3/06_ago_word.mp3",
+  "i received a postcard from my friend three days ago.": "audio/2026_w09d3/06_ago_sent.mp3",
+  "before": "audio/2026_w09d3/07_before_word.mp3",
+  "wash your hands thoroughly before you eat meals.": "audio/2026_w09d3/07_before_sent.mp3",
+  "eve": "audio/2026_w09d3/08_eve_word.mp3",
+  "families gather happily on new year's eve to have a feast.": "audio/2026_w09d3/08_eve_sent.mp3",
+  "earrings": "audio/2026_w09d3/09_earrings_word.mp3",
+  "she wore a pair of beautiful silver earrings to the banquet.": "audio/2026_w09d3/09_earrings_sent.mp3",
+  "sneakers": "audio/2026_w09d3/10_sneakers_word.mp3",
+  "he put on his new sneakers and joined the track team.": "audio/2026_w09d3/10_sneakers_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

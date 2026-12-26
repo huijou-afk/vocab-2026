@@ -962,5 +962,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "fall": "audio/2026_w10d2/01_fall_word.mp3",
+  "the leaves turn golden yellow and fall in the autumn breeze.": "audio/2026_w10d2/01_fall_sent.mp3",
+  "spring": "audio/2026_w10d2/02_spring_word.mp3",
+  "many beautiful flowers start blooming when spring comes.": "audio/2026_w10d2/02_spring_sent.mp3",
+  "summer": "audio/2026_w10d2/03_summer_word.mp3",
+  "we love going to kenting for beach activities in the summer.": "audio/2026_w10d2/03_summer_sent.mp3",
+  "winter": "audio/2026_w10d2/04_winter_word.mp3",
+  "it often gets quite chilly during the northern winter in taiwan.": "audio/2026_w10d2/04_winter_sent.mp3",
+  "dove": "audio/2026_w10d2/05_dove_word.mp3",
+  "the white dove is recognized worldwide as a symbol of peace.": "audio/2026_w10d2/05_dove_sent.mp3",
+  "fox": "audio/2026_w10d2/06_fox_word.mp3",
+  "the clever fox escaped into the dense bushes quickly.": "audio/2026_w10d2/06_fox_sent.mp3",
+  "goat": "audio/2026_w10d2/07_goat_word.mp3",
+  "the mountain goat climbed skillfully up the rocky slope.": "audio/2026_w10d2/07_goat_sent.mp3",
+  "hen": "audio/2026_w10d2/08_hen_word.mp3",
+  "the farmer collected fresh eggs from the hen every morning.": "audio/2026_w10d2/08_hen_sent.mp3",
+  "such": "audio/2026_w10d2/09_such_word.mp3",
+  "he is such a polite student that all teachers like him.": "audio/2026_w10d2/09_such_sent.mp3",
+  "calm": "audio/2026_w10d2/10_calm_word.mp3",
+  "please stay calm and follow the emergency exit instructions.": "audio/2026_w10d2/10_calm_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

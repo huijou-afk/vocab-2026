@@ -962,5 +962,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "chair": "audio/2026_w14d1/01_chair_word.mp3",
+  "please pull up a chair and join our group discussion.": "audio/2026_w14d1/01_chair_sent.mp3",
+  "ruler": "audio/2026_w14d1/02_ruler_word.mp3",
+  "use a ruler to draw a perfectly straight line on the paper.": "audio/2026_w14d1/02_ruler_sent.mp3",
+  "eraser": "audio/2026_w14d1/03_eraser_word.mp3",
+  "i need an eraser to correct the spelling mistake.": "audio/2026_w14d1/03_eraser_sent.mp3",
+  "friend": "audio/2026_w14d1/04_friend_word.mp3",
+  "a true friend is someone who supports you when you need help.": "audio/2026_w14d1/04_friend_sent.mp3",
+  "sell": "audio/2026_w14d1/05_sell_word.mp3",
+  "the bookstore sells a wide variety of english storybooks.": "audio/2026_w14d1/05_sell_sent.mp3",
+  "send": "audio/2026_w14d1/06_send_word.mp3",
+  "don't forget to send a postcard to your parents from london.": "audio/2026_w14d1/06_send_sent.mp3",
+  "set": "audio/2026_w14d1/07_set_word.mp3",
+  "i set my alarm clock for six o'clock every morning.": "audio/2026_w14d1/07_set_sent.mp3",
+  "shout": "audio/2026_w14d1/08_shout_word.mp3",
+  "don't shout in the hallway; other classes are taking tests.": "audio/2026_w14d1/08_shout_sent.mp3",
+  "patient": "audio/2026_w14d1/09_patient_word.mp3",
+  "teachers need to be very patient with slow learners.": "audio/2026_w14d1/09_patient_sent.mp3",
+  "beard": "audio/2026_w14d1/10_beard_word.mp3",
+  "my uncle decided to grow a thick beard this winter.": "audio/2026_w14d1/10_beard_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

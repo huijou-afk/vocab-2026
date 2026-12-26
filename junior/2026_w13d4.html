@@ -962,5 +962,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "eat": "audio/2026_w13d4/01_eat_word.mp3",
+  "it is healthy to eat more fresh fruits and vegetables.": "audio/2026_w13d4/01_eat_sent.mp3",
+  "see": "audio/2026_w13d4/02_see_word.mp3",
+  "i went to the clinic to see a doctor because i had a fever.": "audio/2026_w13d4/02_see_sent.mp3",
+  "drink": "audio/2026_w13d4/03_drink_word.mp3",
+  "you should drink plenty of water after exercising.": "audio/2026_w13d4/03_drink_sent.mp3",
+  "watch": "audio/2026_w13d4/04_watch_word.mp3",
+  "we watched an exciting baseball game on tv last night.": "audio/2026_w13d4/04_watch_sent.mp3",
+  "push": "audio/2026_w13d4/05_push_word.mp3",
+  "push the door gently to open it.": "audio/2026_w13d4/05_push_sent.mp3",
+  "raise": "audio/2026_w13d4/06_raise_word.mp3",
+  "please raise your hand if you want to answer the question.": "audio/2026_w13d4/06_raise_sent.mp3",
+  "rent": "audio/2026_w13d4/07_rent_word.mp3",
+  "they decided to rent a bicycle to tour around the lake.": "audio/2026_w13d4/07_rent_sent.mp3",
+  "rest": "audio/2026_w13d4/08_rest_word.mp3",
+  "you should take a short rest after working for hours.": "audio/2026_w13d4/08_rest_sent.mp3",
+  "medicine": "audio/2026_w13d4/09_medicine_word.mp3",
+  "remember to take your cold medicine on time after meals.": "audio/2026_w13d4/09_medicine_sent.mp3",
+  "death": "audio/2026_w13d4/10_death_word.mp3",
+  "he was scared to death by the sudden loud noise.": "audio/2026_w13d4/10_death_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

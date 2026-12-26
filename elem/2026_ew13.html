@@ -1228,5 +1228,128 @@
       fitPresentationStage();
     });
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "door": "audio/2026_ew13/01_door_word.mp3",
+  "please close the front door when you leave the house.": "audio/2026_ew13/01_door_sent.mp3",
+  "fan": "audio/2026_ew13/02_fan_word.mp3",
+  "turn on the fan to cool down the warm room.": "audio/2026_ew13/02_fan_sent.mp3",
+  "clock": "audio/2026_ew13/03_clock_word.mp3",
+  "the wall clock in the living room stopped working.": "audio/2026_ew13/03_clock_sent.mp3",
+  "key": "audio/2026_ew13/04_key_word.mp3",
+  "i forgot to bring the door key when i went out.": "audio/2026_ew13/04_key_sent.mp3",
+  "table": "audio/2026_ew13/05_table_word.mp3",
+  "mother set the dining table for five people.": "audio/2026_ew13/05_table_sent.mp3",
+  "telephone": "audio/2026_ew13/06_telephone_word.mp3",
+  "the telephone rang loudly while we were having dinner.": "audio/2026_ew13/06_telephone_sent.mp3",
+  "tv": "audio/2026_ew13/07_tv_word.mp3",
+  "don't spend too much time watching tv every evening.": "audio/2026_ew13/07_tv_sent.mp3",
+  "bed": "audio/2026_ew13/08_bed_word.mp3",
+  "you should go to bed early to stay energetic tomorrow.": "audio/2026_ew13/08_bed_sent.mp3",
+  "window": "audio/2026_ew13/09_window_word.mp3",
+  "please open the window to let fresh air into the room.": "audio/2026_ew13/09_window_sent.mp3",
+  "cup": "audio/2026_ew13/10_cup_word.mp3",
+  "would you like a cup of hot coffee to warm up?": "audio/2026_ew13/10_cup_sent.mp3",
+  "bottle": "audio/2026_ew13/11_bottle_word.mp3",
+  "please bring a reusable water bottle when going hiking.": "audio/2026_ew13/11_bottle_sent.mp3",
+  "brush": "audio/2026_ew13/12_brush_word.mp3",
+  "she used a soft brush to clean the dusty painting.": "audio/2026_ew13/12_brush_sent.mp3",
+  "chopsticks": "audio/2026_ew13/13_chopsticks_word.mp3",
+  "foreign tourists often find it fun to learn how to use chopsticks.": "audio/2026_ew13/13_chopsticks_sent.mp3",
+  "dining room": "audio/2026_ew13/14_dining_room_word.mp3",
+  "the family gathered in the dining room to enjoy dinner together.": "audio/2026_ew13/14_dining_room_sent.mp3",
+  "dish": "audio/2026_ew13/15_dish_word.mp3",
+  "it is my turn to wash the dishes after dinner tonight.": "audio/2026_ew13/15_dish_sent.mp3",
+  "floor": "audio/2026_ew13/16_floor_word.mp3",
+  "please pick up the trash from the classroom floor.": "audio/2026_ew13/16_floor_sent.mp3",
+  "fork": "audio/2026_ew13/17_fork_word.mp3",
+  "she ate her fruit salad with a small silver fork.": "audio/2026_ew13/17_fork_sent.mp3",
+  "fridge": "audio/2026_ew13/18_fridge_word.mp3",
+  "keep the leftover soup in the fridge so it won't spoil.": "audio/2026_ew13/18_fridge_sent.mp3",
+  "glass": "audio/2026_ew13/19_glass_word.mp3",
+  "would you like a glass of fresh orange juice?": "audio/2026_ew13/19_glass_sent.mp3",
+  "house": "audio/2026_ew13/20_house_word.mp3",
+  "there is a beautiful small house near the green lake.": "audio/2026_ew13/20_house_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

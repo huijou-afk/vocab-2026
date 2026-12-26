@@ -768,5 +768,108 @@
       }
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "on": "audio/2026_w03d1/01_on_word.mp3",
+  "the english textbook is on the teacher's desk.": "audio/2026_w03d1/01_on_sent.mp3",
+  "at": "audio/2026_w03d1/02_at_word.mp3",
+  "we will meet at the entrance of the museum at nine.": "audio/2026_w03d1/02_at_sent.mp3",
+  "by": "audio/2026_w03d1/03_by_word.mp3",
+  "come and sit by the window with me.": "audio/2026_w03d1/03_by_sent.mp3",
+  "umbrella": "audio/2026_w03d1/04_umbrella_word.mp3",
+  "don't forget to take an umbrella with you because it might rain.": "audio/2026_w03d1/04_umbrella_sent.mp3",
+  "notebook": "audio/2026_w03d1/05_notebook_word.mp3",
+  "i wrote down all the important grammar rules in my notebook.": "audio/2026_w03d1/05_notebook_sent.mp3",
+  "pipe": "audio/2026_w03d1/06_pipe_word.mp3",
+  "water is leaking from the broken kitchen pipe.": "audio/2026_w03d1/06_pipe_sent.mp3",
+  "pot": "audio/2026_w03d1/07_pot_word.mp3",
+  "mom is boiling some delicious chicken soup in the big pot.": "audio/2026_w03d1/07_pot_sent.mp3",
+  "price": "audio/2026_w03d1/08_price_word.mp3",
+  "the price of vegetables increased a lot after the typhoon.": "audio/2026_w03d1/08_price_sent.mp3",
+  "straight": "audio/2026_w03d1/09_straight_word.mp3",
+  "go straight down this road and turn left at the corner.": "audio/2026_w03d1/09_straight_sent.mp3",
+  "direction": "audio/2026_w03d1/10_direction_word.mp3",
+  "we asked the police officer for directions to the station.": "audio/2026_w03d1/10_direction_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

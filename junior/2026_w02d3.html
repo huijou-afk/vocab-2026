@@ -772,5 +772,108 @@
       }
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "sister": "audio/2026_w02d3/01_sister_word.mp3",
+  "my sister and i enjoy listening to music together.": "audio/2026_w02d3/01_sister_sent.mp3",
+  "brother": "audio/2026_w02d3/02_brother_word.mp3",
+  "his brother is a member of the basketball team.": "audio/2026_w02d3/02_brother_sent.mp3",
+  "grandfather": "audio/2026_w02d3/03_grandfather_word.mp3",
+  "my grandfather loves planting vegetables in his garden.": "audio/2026_w02d3/03_grandfather_sent.mp3",
+  "grandpa": "audio/2026_w02d3/04_grandpa_word.mp3",
+  "grandpa tells us interesting stories every evening.": "audio/2026_w02d3/04_grandpa_sent.mp3",
+  "camera": "audio/2026_w02d3/05_camera_word.mp3",
+  "she bought a new camera to record her trip.": "audio/2026_w02d3/05_camera_sent.mp3",
+  "case": "audio/2026_w02d3/06_case_word.mp3",
+  "in case of fire, use the stairs instead of the elevator.": "audio/2026_w02d3/06_case_sent.mp3",
+  "cent": "audio/2026_w02d3/07_cent_word.mp3",
+  "the candy costs only ninety-nine cents at the store.": "audio/2026_w02d3/07_cent_sent.mp3",
+  "channel": "audio/2026_w02d3/08_channel_word.mp3",
+  "please change the channel to the sports broadcast.": "audio/2026_w02d3/08_channel_sent.mp3",
+  "blouse": "audio/2026_w02d3/09_blouse_word.mp3",
+  "she wore a white blouse and a dark skirt to the party.": "audio/2026_w02d3/09_blouse_sent.mp3",
+  "hole": "audio/2026_w02d3/10_hole_word.mp3",
+  "the dog dug a small hole in the backyard.": "audio/2026_w02d3/10_hole_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

@@ -114,9 +114,13 @@ class GitHandler:
 
         rel_path = target_file.relative_to(self.repo_dir)
 
-        # 1. git add
+        # 1. git add (投影片 HTML + 對應的 Edge-TTS MP3 音檔資料夾)
         self._status("正在暫存變更 (git add)...", 0.92)
-        code, _, err = self._run_git(["add", str(rel_path)])
+        add_paths = [str(rel_path)]
+        audio_dir = target_file.parent / "audio" / target_file.stem
+        if audio_dir.exists() and audio_dir.is_dir():
+            add_paths.append(str(audio_dir.relative_to(self.repo_dir)))
+        code, _, err = self._run_git(["add"] + add_paths)
         if code != 0:
             self._log(f"❌ git add 失敗: {err}")
             return False

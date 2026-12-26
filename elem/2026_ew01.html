@@ -1204,5 +1204,128 @@
       }
     });
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "i": "audio/2026_ew01/01_i_word.mp3",
+  "i like to read books in my free time.": "audio/2026_ew01/01_i_sent.mp3",
+  "he": "audio/2026_ew01/02_he_word.mp3",
+  "he is a kind and helpful boy.": "audio/2026_ew01/02_he_sent.mp3",
+  "we": "audio/2026_ew01/03_we_word.mp3",
+  "we are going to visit our grandparents this weekend.": "audio/2026_ew01/03_we_sent.mp3",
+  "she": "audio/2026_ew01/04_she_word.mp3",
+  "she plays the piano very well.": "audio/2026_ew01/04_she_sent.mp3",
+  "you": "audio/2026_ew01/05_you_word.mp3",
+  "you should get some rest after school.": "audio/2026_ew01/05_you_sent.mp3",
+  "they": "audio/2026_ew01/06_they_word.mp3",
+  "they are playing basketball on the court.": "audio/2026_ew01/06_they_sent.mp3",
+  "kid": "audio/2026_ew01/07_kid_word.mp3",
+  "the kids are having fun in the playground.": "audio/2026_ew01/07_kid_sent.mp3",
+  "man": "audio/2026_ew01/08_man_word.mp3",
+  "a tall man is standing outside the door.": "audio/2026_ew01/08_man_sent.mp3",
+  "men": "audio/2026_ew01/09_men_word.mp3",
+  "several men are fixing the road.": "audio/2026_ew01/09_men_sent.mp3",
+  "woman": "audio/2026_ew01/10_woman_word.mp3",
+  "that woman is my english teacher.": "audio/2026_ew01/10_woman_sent.mp3",
+  "aunt": "audio/2026_ew01/11_aunt_word.mp3",
+  "my aunt lives in tainan and often sends us delicious local fruit.": "audio/2026_ew01/11_aunt_sent.mp3",
+  "cousin": "audio/2026_ew01/12_cousin_word.mp3",
+  "i am going to spend the summer vacation with my cousins in hualien.": "audio/2026_ew01/12_cousin_sent.mp3",
+  "daughter": "audio/2026_ew01/13_daughter_word.mp3",
+  "their daughter is studying hard to become an elementary school teacher.": "audio/2026_ew01/13_daughter_sent.mp3",
+  "parent": "audio/2026_ew01/14_parent_word.mp3",
+  "both of my parents work hard to give us a comfortable home.": "audio/2026_ew01/14_parent_sent.mp3",
+  "people": "audio/2026_ew01/15_people_word.mp3",
+  "many people gathered in the central square to celebrate new year's eve.": "audio/2026_ew01/15_people_sent.mp3",
+  "person": "audio/2026_ew01/16_person_word.mp3",
+  "he is a very responsible person who always keeps his promises.": "audio/2026_ew01/16_person_sent.mp3",
+  "son": "audio/2026_ew01/17_son_word.mp3",
+  "mr. lin is very proud of his son's excellent performance in school.": "audio/2026_ew01/17_son_sent.mp3",
+  "uncle": "audio/2026_ew01/18_uncle_word.mp3",
+  "my uncle took us to the amusement park last saturday.": "audio/2026_ew01/18_uncle_sent.mp3",
+  "east": "audio/2026_ew01/19_east_word.mp3",
+  "the sun rises in the east and sets in the west every day.": "audio/2026_ew01/19_east_sent.mp3",
+  "south": "audio/2026_ew01/20_south_word.mp3",
+  "we plan to take a train trip to the south of taiwan next month.": "audio/2026_ew01/20_south_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

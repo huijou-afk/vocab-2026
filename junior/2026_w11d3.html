@@ -961,5 +961,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "duck": "audio/2026_w11d3/01_duck_word.mp3",
+  "several white ducks are swimming peacefully on the pond.": "audio/2026_w11d3/01_duck_sent.mp3",
+  "cow": "audio/2026_w11d3/02_cow_word.mp3",
+  "the farmer feeds grass to the cows every morning.": "audio/2026_w11d3/02_cow_sent.mp3",
+  "mouse": "audio/2026_w11d3/03_mouse_word.mp3",
+  "click the left button on your mouse to open the file.": "audio/2026_w11d3/03_mouse_sent.mp3",
+  "frog": "audio/2026_w11d3/04_frog_word.mp3",
+  "a tiny green frog leaped from the lily pad into the water.": "audio/2026_w11d3/04_frog_sent.mp3",
+  "deal": "audio/2026_w11d3/05_deal_word.mp3",
+  "we must find an effective way to deal with this problem.": "audio/2026_w11d3/05_deal_sent.mp3",
+  "die": "audio/2026_w11d3/06_die_word.mp3",
+  "plants will die quickly without water and sunlight.": "audio/2026_w11d3/06_die_sent.mp3",
+  "dig": "audio/2026_w11d3/07_dig_word.mp3",
+  "the dog loves to dig holes in the backyard.": "audio/2026_w11d3/07_dig_sent.mp3",
+  "drop": "audio/2026_w11d3/08_drop_word.mp3",
+  "he accidentally dropped his glass of water on the floor.": "audio/2026_w11d3/08_drop_sent.mp3",
+  "gold": "audio/2026_w11d3/09_gold_word.mp3",
+  "the athlete won a gold medal in the hundred-meter race.": "audio/2026_w11d3/09_gold_sent.mp3",
+  "greedy": "audio/2026_w11d3/10_greedy_word.mp3",
+  "the greedy king wanted all the gold in the world.": "audio/2026_w11d3/10_greedy_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

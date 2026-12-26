@@ -952,5 +952,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "banana": "audio/2026_w08d3/01_banana_word.mp3",
+  "monkeys love eating sweet yellow bananas.": "audio/2026_w08d3/01_banana_sent.mp3",
+  "bread": "audio/2026_w08d3/02_bread_word.mp3",
+  "she spread some sweet strawberry jam on the bread.": "audio/2026_w08d3/02_bread_sent.mp3",
+  "hamburger": "audio/2026_w08d3/03_hamburger_word.mp3",
+  "he ordered a delicious chicken hamburger and french fries for lunch.": "audio/2026_w08d3/03_hamburger_sent.mp3",
+  "ice cream": "audio/2026_w08d3/04_ice_cream_word.mp3",
+  "eating cold ice cream on a hot summer afternoon is wonderful.": "audio/2026_w08d3/04_ice_cream_sent.mp3",
+  "bun": "audio/2026_w08d3/05_bun_word.mp3",
+  "mom baked fresh cinnamon buns for our afternoon tea.": "audio/2026_w08d3/05_bun_sent.mp3",
+  "cola": "audio/2026_w08d3/06_cola_word.mp3",
+  "drinking too much sweet cola is harmful to your teeth.": "audio/2026_w08d3/06_cola_sent.mp3",
+  "ham": "audio/2026_w08d3/07_ham_word.mp3",
+  "he made a quick ham and cheese sandwich for breakfast.": "audio/2026_w08d3/07_ham_sent.mp3",
+  "honey": "audio/2026_w08d3/08_honey_word.mp3",
+  "she added a spoonful of honey to her lemon tea.": "audio/2026_w08d3/08_honey_sent.mp3",
+  "natural": "audio/2026_w08d3/09_natural_word.mp3",
+  "taroko gorge is famous for its breathtaking natural scenery.": "audio/2026_w08d3/09_natural_sent.mp3",
+  "forest": "audio/2026_w08d3/10_forest_word.mp3",
+  "many wild animals live peacefully inside the deep forest.": "audio/2026_w08d3/10_forest_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

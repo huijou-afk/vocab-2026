@@ -1228,5 +1228,128 @@
       fitPresentationStage();
     });
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "sorry": "audio/2026_ew10/01_sorry_word.mp3",
+  "i am very sorry for arriving late to class today.": "audio/2026_ew10/01_sorry_sent.mp3",
+  "great": "audio/2026_ew10/02_great_word.mp3",
+  "we had a great time visiting the science museum.": "audio/2026_ew10/02_great_sent.mp3",
+  "big": "audio/2026_ew10/03_big_word.mp3",
+  "taipei 101 is a very big and tall building.": "audio/2026_ew10/03_big_sent.mp3",
+  "new": "audio/2026_ew10/04_new_word.mp3",
+  "she bought a brand new backpack for the new semester.": "audio/2026_ew10/04_new_sent.mp3",
+  "old": "audio/2026_ew10/05_old_word.mp3",
+  "my grandfather is seventy years old but still very healthy.": "audio/2026_ew10/05_old_sent.mp3",
+  "tall": "audio/2026_ew10/06_tall_word.mp3",
+  "he is the tallest student in our class.": "audio/2026_ew10/06_tall_sent.mp3",
+  "short": "audio/2026_ew10/07_short_word.mp3",
+  "he has short black hair and wears glasses.": "audio/2026_ew10/07_short_sent.mp3",
+  "small": "audio/2026_ew10/08_small_word.mp3",
+  "there is a small garden in front of our house.": "audio/2026_ew10/08_small_sent.mp3",
+  "thin": "audio/2026_ew10/09_thin_word.mp3",
+  "the book has a thin cover but lots of pages.": "audio/2026_ew10/09_thin_sent.mp3",
+  "clean": "audio/2026_ew10/10_clean_word.mp3",
+  "please keep your classroom clean and tidy.": "audio/2026_ew10/10_clean_sent.mp3",
+  "live": "audio/2026_ew10/11_live_word.mp3",
+  "we watched a live broadcast of the world cup soccer final.": "audio/2026_ew10/11_live_sent.mp3",
+  "much": "audio/2026_ew10/12_much_word.mp3",
+  "don't put too much sugar in your cup of tea.": "audio/2026_ew10/12_much_sent.mp3",
+  "pretty": "audio/2026_ew10/13_pretty_word.mp3",
+  "she did pretty well on her english listening exam yesterday.": "audio/2026_ew10/13_pretty_sent.mp3",
+  "right": "audio/2026_ew10/14_right_word.mp3",
+  "make sure you choose the right answer on your test sheet.": "audio/2026_ew10/14_right_sent.mp3",
+  "slow": "audio/2026_ew10/15_slow_word.mp3",
+  "please slow down your speed when driving through a school zone.": "audio/2026_ew10/15_slow_sent.mp3",
+  "arm": "audio/2026_ew10/16_arm_word.mp3",
+  "he raised his right arm high to ask the teacher a question.": "audio/2026_ew10/16_arm_sent.mp3",
+  "ear": "audio/2026_ew10/17_ear_word.mp3",
+  "loud music can cause serious damage to your ears.": "audio/2026_ew10/17_ear_sent.mp3",
+  "eye": "audio/2026_ew10/18_eye_word.mp3",
+  "close your eyes and take a deep breath to relax your mind.": "audio/2026_ew10/18_eye_sent.mp3",
+  "face": "audio/2026_ew10/19_face_word.mp3",
+  "he had a joyful smile on his face when he won the competition.": "audio/2026_ew10/19_face_sent.mp3",
+  "feet": "audio/2026_ew10/20_feet_word.mp3",
+  "after hiking in the mountains all day, my feet felt very tired.": "audio/2026_ew10/20_feet_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>

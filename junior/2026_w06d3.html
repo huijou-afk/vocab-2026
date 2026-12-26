@@ -952,5 +952,108 @@
       updateSlideUI();
     };
   </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "mad": "audio/2026_w06d3/01_mad_word.mp3",
+  "mom was mad at me because i broke the dish.": "audio/2026_w06d3/01_mad_sent.mp3",
+  "leg": "audio/2026_w06d3/02_leg_word.mp3",
+  "he hurt his right leg while playing soccer yesterday.": "audio/2026_w06d3/02_leg_sent.mp3",
+  "hand": "audio/2026_w06d3/03_hand_word.mp3",
+  "wash your hands thoroughly before every meal.": "audio/2026_w06d3/03_hand_sent.mp3",
+  "nose": "audio/2026_w06d3/04_nose_word.mp3",
+  "he caught a cold and has a runny nose today.": "audio/2026_w06d3/04_nose_sent.mp3",
+  "low": "audio/2026_w06d3/05_low_word.mp3",
+  "the plane flew at a low altitude over the lake.": "audio/2026_w06d3/05_low_sent.mp3",
+  "most": "audio/2026_w06d3/06_most_word.mp3",
+  "most students in our class like playing basketball.": "audio/2026_w06d3/06_most_sent.mp3",
+  "next": "audio/2026_w06d3/07_next_word.mp3",
+  "we are going to have a math quiz next monday.": "audio/2026_w06d3/07_next_sent.mp3",
+  "other": "audio/2026_w06d3/08_other_word.mp3",
+  "we should learn to respect and help each other.": "audio/2026_w06d3/08_other_sent.mp3",
+  "comic book": "audio/2026_w06d3/09_comic_book_word.mp3",
+  "my little brother loves reading comic books after finishing his homework.": "audio/2026_w06d3/09_comic_book_sent.mp3",
+  "pencil box": "audio/2026_w06d3/10_pencil_box_word.mp3",
+  "i left my pencil box in the science lab yesterday.": "audio/2026_w06d3/10_pencil_box_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
 </body>
 </html>
