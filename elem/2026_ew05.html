@@ -433,32 +433,44 @@
       availableVoices = window.speechSynthesis.getVoices();
       if (!availableVoices || availableVoices.length === 0) return;
 
-      // 1. 優先尋找 iOS 的 Samantha / Ava 高品質版本（Enhanced 或 Premium）
-      const enhancedAppleVoice = availableVoices.find(v => 
-        v.lang.startsWith("en") && 
-        (v.name.toLowerCase().includes("samantha") || v.name.toLowerCase().includes("ava")) &&
-        (v.name.toLowerCase().includes("enhanced") || v.name.toLowerCase().includes("premium"))
-      );
+      const isEn = v => v.lang && v.lang.toLowerCase().startsWith("en");
+      const isUS = v => v.lang && (v.lang.toLowerCase() === "en-us" || v.lang.toLowerCase() === "en_us");
+      const isSamanthaOrAva = v => v.name.toLowerCase().includes("samantha") || v.name.toLowerCase().includes("ava");
+      const isEnhanced = v => v.name.toLowerCase().includes("enhanced") || v.name.toLowerCase().includes("premium");
+      const isNotCompact = v => !v.name.toLowerCase().includes("compact");
 
-      // 2. 尋找 Google US English
-      const googleVoice = availableVoices.find(v => 
-        v.name.includes("Google") && (v.name.includes("US English") || v.lang === "en-US")
-      );
+      // 優先選用「本機離線語音 (localService === true)」，避免車上行動網路切換導致長例句斷訊
+      const localVoices = availableVoices.filter(v => v.localService === true);
 
-      // 3. 尋找一般 Samantha / Ava（避開 Compact 機械音）
-      const normalAppleVoice = availableVoices.find(v => 
-        v.lang.startsWith("en") && 
-        (v.name.toLowerCase().includes("samantha") || v.name.toLowerCase().includes("ava")) &&
-        !v.name.toLowerCase().includes("compact")
-      );
+      // 1. 本機高品質 Samantha / Ava (Enhanced / Premium)
+      const localEnhancedApple = localVoices.find(v => isEn(v) && isSamanthaOrAva(v) && isEnhanced(v));
+      // 2. 本機一般 Samantha / Ava (避開 Compact)
+      const localNormalApple = localVoices.find(v => isEn(v) && isSamanthaOrAva(v) && isNotCompact(v));
+      // 3. 本機 en-US (避開 Compact)
+      const localUS = localVoices.find(v => isUS(v) && isNotCompact(v)) || localVoices.find(v => isUS(v));
+      // 4. 本機任意英文語音
+      const localAnyEn = localVoices.find(v => isEn(v));
 
-      // 4. 次選其他 en-US 語音
-      const anyUSVoice = availableVoices.find(v => v.lang === "en-US");
+      // 5. 備援（若無標記 localService，退回既有高品質排序）
+      const enhancedAppleVoice = availableVoices.find(v => isEn(v) && isSamanthaOrAva(v) && isEnhanced(v));
+      const googleVoice = availableVoices.find(v => v.name.includes("Google") && (v.name.includes("US English") || isUS(v)));
+      const normalAppleVoice = availableVoices.find(v => isEn(v) && isSamanthaOrAva(v) && isNotCompact(v));
+      const anyUSVoice = availableVoices.find(v => isUS(v));
 
-      // 判定最終採用的語音
-      selectedPreferredVoice = enhancedAppleVoice || googleVoice || normalAppleVoice || anyUSVoice || availableVoices[0] || null;
+      selectedPreferredVoice =
+        localEnhancedApple ||
+        localNormalApple ||
+        localUS ||
+        localAnyEn ||
+        enhancedAppleVoice ||
+        googleVoice ||
+        normalAppleVoice ||
+        anyUSVoice ||
+        availableVoices[0] ||
+        null;
+
       if (selectedPreferredVoice) {
-        console.log("當前使用的語音：", selectedPreferredVoice.name);
+        console.log("當前使用的語音：", selectedPreferredVoice.name, "(localService:", selectedPreferredVoice.localService, ")");
       }
     }
 
@@ -487,23 +499,93 @@
       return result;
     }
 
+    /* CarPlay & 行動裝置防斷訊朗讀核心 */
+    window._speechToken = window._speechToken || 0;
+    window._activeUtterance = null;
+    window._speechKeepAlive = null;
+
     function speakText(text) {
-      if (!('speechSynthesis' in window) || !text) return;
-      window.speechSynthesis.cancel(); // 停止目前未說完的語音
+      return new Promise((resolve) => {
+        if (!('speechSynthesis' in window)) {
+          console.warn("此瀏覽器不支援 Web Speech API");
+          resolve();
+          return;
+        }
 
-      const cleanText = applySpeechFixes(text);
-      const utterance = new SpeechSynthesisUtterance(cleanText);
-      utterance.lang = 'en-US';
-      utterance.rate = 0.92;
+        let cleanText = text.trim();
+        if (speechCorrections[cleanText]) {
+          cleanText = speechCorrections[cleanText];
+        }
 
-      if (!selectedPreferredVoice) {
-        initVoices();
-      }
-      if (selectedPreferredVoice) {
-        utterance.voice = selectedPreferredVoice;
-      }
+        if (!cleanText) {
+          resolve();
+          return;
+        }
 
-      window.speechSynthesis.speak(utterance);
+        const myToken = ++window._speechToken;
+        if (window._speechKeepAlive) {
+          clearInterval(window._speechKeepAlive);
+          window._speechKeepAlive = null;
+        }
+        window.speechSynthesis.cancel();
+
+        setTimeout(() => {
+          if (myToken !== window._speechToken) {
+            resolve();
+            return;
+          }
+
+          if (!selectedPreferredVoice && availableVoices.length === 0) {
+            initVoices();
+          }
+
+          const utterance = new SpeechSynthesisUtterance(cleanText);
+          utterance.lang = 'en-US';
+          utterance.rate = 0.92;
+          utterance.pitch = 1.0;
+
+          if (selectedPreferredVoice) {
+            utterance.voice = selectedPreferredVoice;
+          }
+
+          window._activeUtterance = utterance;
+
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (window._speechKeepAlive) {
+              clearInterval(window._speechKeepAlive);
+              window._speechKeepAlive = null;
+            }
+            if (window._activeUtterance === utterance) {
+              window._activeUtterance = null;
+            }
+            resolve();
+          };
+
+          utterance.onend = finish;
+          utterance.onerror = finish;
+
+          if (cleanText.length > 10) {
+            window._speechKeepAlive = setInterval(() => {
+              if (myToken !== window._speechToken) {
+                clearInterval(window._speechKeepAlive);
+                window._speechKeepAlive = null;
+                return;
+              }
+              if (window.speechSynthesis.speaking && window.speechSynthesis.paused) {
+                window.speechSynthesis.resume();
+              } else if (!window.speechSynthesis.speaking) {
+                clearInterval(window._speechKeepAlive);
+                window._speechKeepAlive = null;
+              }
+            }, 3500);
+          }
+
+          window.speechSynthesis.speak(utterance);
+        }, 60);
+      });
     }
 
     /* ==========================================================

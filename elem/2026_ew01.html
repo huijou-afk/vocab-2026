@@ -693,29 +693,74 @@
     let currentIndex = 0; // 0 = Cover Slide, 1..20 = Words
     const totalSlides = wordList.length; // 20 words + 1 cover (0 to 20)
 
+    window._speechToken = window._speechToken || 0;
+    window._activeUtterance = null;
+    window._speechKeepAlive = null;
+
     function speakText(text, lang = 'en-US') {
       if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel(); // stop previous speech
-
-      // Apply correction mapping for exact word or tokens
-      let correctedText = text;
-      if (speechCorrections[text.trim()]) {
-        correctedText = speechCorrections[text.trim()];
+      let correctedText = (text || '').trim();
+      if (!correctedText) return;
+      if (speechCorrections[correctedText]) {
+        correctedText = speechCorrections[correctedText];
       }
 
-      const utterance = new SpeechSynthesisUtterance(correctedText);
-      utterance.lang = lang;
-      utterance.rate = 0.88; // friendly kid pace
-      utterance.pitch = 1.05; // slightly cheerful tone
-
-      // Try selecting premium English voices if available
-      const voices = window.speechSynthesis.getVoices();
-      const engVoice = voices.find(v => (v.lang === 'en-US' || v.lang === 'en_US') && (v.name.includes('Natural') || v.name.includes('Samantha') || v.name.includes('Google')));
-      if (engVoice) {
-        utterance.voice = engVoice;
+      const myToken = ++window._speechToken;
+      if (window._speechKeepAlive) {
+        clearInterval(window._speechKeepAlive);
+        window._speechKeepAlive = null;
       }
+      window.speechSynthesis.cancel();
 
-      window.speechSynthesis.speak(utterance);
+      setTimeout(() => {
+        if (myToken !== window._speechToken) return;
+        const utterance = new SpeechSynthesisUtterance(correctedText);
+        utterance.lang = lang;
+        utterance.rate = 0.88;
+        utterance.pitch = 1.05;
+
+        const voices = window.speechSynthesis.getVoices() || [];
+        const localVoices = voices.filter(v => v.localService === true);
+        const isUS = v => v.lang === 'en-US' || v.lang === 'en_US';
+        const engVoice =
+          localVoices.find(v => isUS(v) && (v.name.includes('Samantha') || v.name.includes('Ava'))) ||
+          localVoices.find(v => isUS(v)) ||
+          localVoices.find(v => v.lang && v.lang.startsWith('en')) ||
+          voices.find(v => isUS(v) && (v.name.includes('Natural') || v.name.includes('Samantha') || v.name.includes('Google'))) ||
+          voices.find(v => isUS(v));
+        if (engVoice) {
+          utterance.voice = engVoice;
+        }
+
+        window._activeUtterance = utterance;
+        const finish = () => {
+          if (window._speechKeepAlive) {
+            clearInterval(window._speechKeepAlive);
+            window._speechKeepAlive = null;
+          }
+          if (window._activeUtterance === utterance) window._activeUtterance = null;
+        };
+        utterance.onend = finish;
+        utterance.onerror = finish;
+
+        if (correctedText.length > 10) {
+          window._speechKeepAlive = setInterval(() => {
+            if (myToken !== window._speechToken) {
+              clearInterval(window._speechKeepAlive);
+              window._speechKeepAlive = null;
+              return;
+            }
+            if (window.speechSynthesis.speaking && window.speechSynthesis.paused) {
+              window.speechSynthesis.resume();
+            } else if (!window.speechSynthesis.speaking) {
+              clearInterval(window._speechKeepAlive);
+              window._speechKeepAlive = null;
+            }
+          }, 3500);
+        }
+
+        window.speechSynthesis.speak(utterance);
+      }, 60);
     }
   </script>
 

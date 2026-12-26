@@ -5,3 +5,4 @@ __pycache__/
 .gemini-chrome-profile/
 *.app/
 junior/quizzes/
+service_account.json
