@@ -1,3 +1,5 @@
 playwright>=1.40.0
 customtkinter>=6.0.0
 edge-tts>=7.0.0
+gspread>=6.0.0
+google-auth>=2.0.0

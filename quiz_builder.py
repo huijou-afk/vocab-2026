@@ -1,6 +1,7 @@
 import re
 from datetime import datetime
 from pathlib import Path
+import slide_builder
 from slide_builder import parse_input_words
 
 def get_quiz_filename(text, custom_fn=None):
@@ -193,3 +194,197 @@ def clean_blooket_csv(raw_csv_text):
     writer.writerow(["Question #", "Question Text", "Answer 1", "Answer 2", "Answer 3", "Answer 4", "Time Limit (sec)", "Correct Answer(s)"])
     writer.writerows(question_rows)
     return out.getvalue().strip()
+
+
+def build_junior_live_quiz_prompt(words_text, filename="JW15T.csv"):
+    """
+    國中組週日總複習連線考題（50 題，JWXXT.csv）
+    """
+    _, parsed_words = slide_builder.parse_input_words(words_text)
+    if not parsed_words:
+        return "", []
+
+    vocab_lines = []
+    for item in parsed_words:
+        w = item["word"]
+        zh = item["posChinese"]
+        col = ""
+        if item["collocation"]["en"]:
+            col = f"{item['collocation']['en']} ({item['collocation']['cn']})"
+            if item["collocation"]["extraEn"]:
+                col += f" / {item['collocation']['extraEn']} ({item['collocation']['extraCn']})"
+        vocab_lines.append(f"{w}\t{zh}\t{col}")
+
+    vocab_block = "\n".join(vocab_lines)
+    total_q = len(parsed_words)
+
+    prompt = f"""你是一位專業的國中英語教材設計師。我會提供 {total_q} 個英文單字、中文意思與搭配詞。請根據這些單字，嚴格遵守以下規則產出 {total_q} 題 CSV 表格。（檔名：{filename}）。
+
+**【題目與格式規範】**
+1. 表格第一列第一欄固定為："Blooket Import Template"，其餘欄位留空。
+2. 第二列為欄位標題：`Question #` | `Question Text` | `Answer 1` | `Answer 2` | `Answer 3` | `Answer 4` | `Time Limit (sec)` | `Correct Answer(s)`
+3. 每題設定：`Time Limit (sec)` 設為 20，`Correct Answer(s)` 設為 1（Answer 1 永遠為唯一正解），`Answer 4` 保持空白。
+
+**【例句設計與長度限制】**
+1. 題幹（Question Text）需根據目標單字的常見搭配詞設計日常語意情境，將目標單字挖空為 ______。
+2. 句子用字不得超出國中會考 1200 單字，且全句長度（含空格）嚴格控制在 10 個單字以內。
+3. 嚴格防範冠詞暗示：若空格前有冠詞（如 a/an），干擾項首字母之發音必須與正解一致，或直接避開在空格前緊接 a/an。
+
+**【干擾項（Answer 2 & Answer 3）核心防呆規則】**
+1. 純英文選項：選項中絕對禁止出現中文。
+2. 杜絕文法陷阱：禁止考單複數、時態變化或同義詞辨析，純粹測驗搭配詞與語意邏輯。
+3. 零語意爭議（關鍵）：
+   - 干擾項放入空格後，在真實日常英文中必須是「語意完全荒謬、邏輯不通、不可能存在」的搭配。
+   - 絕對禁止使用「雖然不符合特定情境，但字面/日常生活中完全說得通」的單字（例如：在 wear a black ______ 中不可給 ring、watch 等可穿戴物；在修飾 friend/student 時不可給 short, thin, fat, smart 等合法身體特徵或特質詞）。
+   - 若優先選用清單內單字無法達成上述「絕對荒謬」的效果，必須直接採用清單外的基礎名詞或抽象詞（如：Saturday, kitchen, banana, table）以確保零爭議。
+4. 絕對禁止在多道題目中重複使用相同的錯誤選項，確保每題的干擾項具備高度獨立性與語意干擾效果。
+
+【單字資料內容】
+{vocab_block}
+
+【重要輸出規範】：
+請將完整的 {total_q} 題 CSV 表格內容直接在對話框中用 ```csv 與 ``` 代碼區塊包覆輸出，請勿開啟或使用 Canvas 模式，亦請勿輸出任何多餘的解釋文字。請開始生成。"""
+
+    return prompt, parsed_words
+
+
+def generate_elem_offline_csv(words_text):
+    """
+    國小組平日離線考題（60 題，EWXX.csv）：
+      Q1-20: 英翻中
+      Q21-40: 中翻英
+      Q41-60: 聽力題 (Find the correct answer 下面哪一個正確？)
+    完全由本機演算法即時生成，零錯誤且選項不重複！
+    """
+    import csv, io, random
+
+    _, parsed_words = slide_builder.parse_input_words(words_text)
+    if not parsed_words:
+        return "", []
+
+    # 清洗中文欄位（移除可能附帶的詞性縮寫）
+    clean_items = []
+    for item in parsed_words:
+        w = item["word"].strip()
+        zh, _ = slide_builder.clean_zh_and_extract_pos(item["posChinese"])
+        zh = zh or item["posChinese"].strip()
+        clean_items.append((w, zh))
+
+    n = len(clean_items)
+    all_words = [x[0] for x in clean_items]
+    all_zhs = [x[1] for x in clean_items]
+
+    rows = []
+    q_idx = 1
+
+    # 1. 英翻中 (Q1 ~ Qn)
+    for w, zh in clean_items:
+        pool = [z for z in all_zhs if z != zh]
+        distractors = random.sample(pool, k=min(2, len(pool)))
+        while len(distractors) < 2:
+            distractors.append("")
+        rows.append([str(q_idx), w, zh, distractors[0], distractors[1], "", "20", "1"])
+        q_idx += 1
+
+    # 2. 中翻英 (Qn+1 ~ Q2n)
+    for w, zh in clean_items:
+        pool = [ew for ew in all_words if ew.lower() != w.lower()]
+        distractors = random.sample(pool, k=min(2, len(pool)))
+        while len(distractors) < 2:
+            distractors.append("")
+        rows.append([str(q_idx), zh, w, distractors[0], distractors[1], "", "20", "1"])
+        q_idx += 1
+
+    # 3. 聽力題 (Q2n+1 ~ Q3n)
+    for w, zh in clean_items:
+        pool = [ew for ew in all_words if ew.lower() != w.lower()]
+        distractors = random.sample(pool, k=min(2, len(pool)))
+        while len(distractors) < 2:
+            distractors.append("")
+        rows.append([str(q_idx), "Find the correct answer 下面哪一個正確？", w, distractors[0], distractors[1], "", "20", "1"])
+        q_idx += 1
+
+    out = io.StringIO()
+    out.write('"Blooket Import Template",,,,,,,\n')
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(["Question #", "Question Text", "Answer 1", "Answer 2", "Answer 3", "Answer 4", "Time Limit (sec)", "Correct Answer(s)"])
+    writer.writerows(rows)
+    return out.getvalue().strip(), parsed_words
+
+
+def build_elem_live_quiz_prompt(words_text, filename="EW15T.csv"):
+    """
+    國小組週一總複習連線考題（20 題，EWXXT.csv）
+    """
+    _, parsed_words = slide_builder.parse_input_words(words_text)
+    if not parsed_words:
+        return "", []
+
+    vocab_lines = []
+    for item in parsed_words:
+        w = item["word"]
+        zh = item["posChinese"]
+        col = ""
+        if item["collocation"]["en"]:
+            col = f"{item['collocation']['en']} ({item['collocation']['cn']})"
+            if item["collocation"]["extraEn"]:
+                col += f" / {item['collocation']['extraEn']} ({item['collocation']['extraCn']})"
+        vocab_lines.append(f"{w}\t{zh}\t{col}")
+
+    vocab_block = "\n".join(vocab_lines)
+    total_q = len(parsed_words)
+
+    prompt = f"""你是一位專業的國小英語教材設計師。我會提供 {total_q} 個英文單字、中文意思與搭配詞。請根據這些單字，嚴格遵守以下規則產出 CSV 表格（檔名：{filename}）。
+
+**規則：**
+1. 請建立一個 {total_q} 題的表格，第一列第一欄為："Blooket Import Template"，其他空白，第二列為欄位標題：`Question #` | `Question Text` | `Answer 1` | `Answer 2` | `Answer 3` | `Answer 4` | `Time Limit (sec)` | `Correct Answer(s)`
+2. **所有題目的設定：** `Time Limit (sec)` 設為 **20**，`Correct Answer(s)` 設為 **1**（代表 Answer 1 永遠是正確答案），`Answer 4` 設為空白。
+3. **題號 1-{total_q} (搭配詞考題)：**
+   - 來源：根據提供的單字的搭配詞設計語意情境例句。
+   - Question Text: 將例句中的目標搭配詞挖空變成 ______，並在題目下方附上完整中文翻譯（包含空格處）。
+   範例：The sky is getting dark, and ______ that it doesn't rain before we get home.（天色越來越暗了，我希望在我們到家前不要下雨。）
+   - Answer 1: [正確的目標搭配詞]
+   - Answer 2 & 3 (關鍵規則): **必須使用語意完全錯誤、邏輯不通的國小基礎600單字** (例如: rain, mother, woman ...)。
+     - 必須使用語意完全錯誤、邏輯不通的國小基礎600單字或詞組。
+     - 選項中絕對禁止出現中文，僅保留純英文選項。
+     - 絕對禁止考純文法陷阱（如單複數、時態變化或同義近義詞辨析），重點在於語意邏輯是否合理。
+     - 優先使用提供的列表單字/搭配詞作為干擾項；若列表單字放入後語意依然通順，則允許使用列表外的其他基礎英文單字（如：banana、Saturday、kitchen）。
+     - 範例：若目標為 natural beauty（自然美景），錯誤選項請給 beauty salon、group work 或 kitchen table 等在該情境下明顯荒謬、不合邏輯的選項。
+
+【單字清單】
+{vocab_block}
+
+【重要輸出規範】：
+請將完整的 {total_q} 題 CSV 表格內容直接在對話框中用 ```csv 與 ``` 代碼區塊包覆輸出，請勿開啟或使用 Canvas 模式，亦請勿輸出任何多餘的解釋文字。請開始生成。"""
+
+    return prompt, parsed_words
+
+
+def validate_blooket_csv(csv_text, expected_count=50, check_no_chinese_options=False):
+    """
+    對生成的 Blooket CSV 進行基礎品質快檢，回傳摘要 dict 供介面呈現。
+    """
+    import csv, io
+    reader = csv.reader(io.StringIO(csv_text))
+    rows = [r for r in reader if r and r[0].strip().isdigit()]
+    count = len(rows)
+    warnings = []
+
+    if expected_count and count != expected_count:
+        warnings.append(f"題數為 {count} 題（預期 {expected_count} 題）")
+
+    if check_no_chinese_options:
+        cn_rows = []
+        for r in rows:
+            opts = r[2:5]
+            if any(re.search(r'[\u4e00-\u9fa5]', o) for o in opts):
+                cn_rows.append(r[0])
+        if cn_rows:
+            warnings.append(f"第 {', '.join(cn_rows[:5])} 題選項疑含中文")
+
+    return {
+        "count": count,
+        "ok": len(warnings) == 0,
+        "warnings": warnings,
+        "summary": f"共 {count} 題・格式正確" + ("" if not warnings else "・⚠️ " + "；".join(warnings)),
+    }

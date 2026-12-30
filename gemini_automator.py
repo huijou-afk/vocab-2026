@@ -565,7 +565,7 @@ end tell
         except Exception:
             pass
 
-    def _validate_candidate_html(self, code, expected_keywords, expected_format=None):
+    def _validate_candidate_html(self, code, expected_keywords, expected_format=None, min_csv_lines=45):
         """強校驗函數：驗證 HTML、JSON 或 CSV 是否有效且包含指定關鍵字"""
         if not code or len(code) < 30:
             return False, ""
@@ -577,8 +577,7 @@ end tell
         if expected_format == "csv":
             if "blooket" in low or "question #" in low or "question text" in low:
                 lines = [l for l in clean_code.splitlines() if l.strip()]
-                # Blooket 50 題考題加標題至少需要 45 行以上才算完整
-                if len(lines) >= 45:
+                if len(lines) >= min_csv_lines:
                     vocab_kws = expected_keywords.get("vocab_keywords", []) if isinstance(expected_keywords, dict) else []
                     if vocab_kws:
                         matched = [kw for kw in vocab_kws if kw.lower() in low]
@@ -705,7 +704,7 @@ end tell
 
         return False, "未包含指定內容"
 
-    def _generate_via_applescript(self, prompt, target_url=None, timeout_seconds=300, expected_keywords=None, is_new_chat=False, expected_format=None):
+    def _generate_via_applescript(self, prompt, target_url=None, timeout_seconds=300, expected_keywords=None, is_new_chat=False, expected_format=None, min_csv_lines=45):
         """利用 AppleScript 直連操控使用者畫面上已開啟的 Chrome 分頁，零新視窗！（支援 is_new_chat 開新對話與 expected_format 格式隔離）"""
         import json, base64
 
@@ -936,7 +935,7 @@ end tell
             matched_code = None
             validation_msg = ""
             for code in candidates:
-                valid, msg = self._validate_candidate_html(code, expected_keywords, expected_format=expected_format)
+                valid, msg = self._validate_candidate_html(code, expected_keywords, expected_format=expected_format, min_csv_lines=min_csv_lines)
                 if valid:
                     matched_code = self._clean_markdown_codeblock(code)
                     validation_msg = msg
@@ -965,7 +964,7 @@ end tell
         self._log("⚠️ 逾時未在您現有的 Chrome 視窗中擷取到符合單字/週次的 HTML 代碼或 CSV。")
         return None
 
-    def generate_csv(self, prompt, timeout_seconds=300, expected_keywords=None):
+    def generate_csv(self, prompt, timeout_seconds=300, expected_keywords=None, min_csv_lines=45):
         """專用於透過 Gemini 新對話生成考題 CSV 的方法"""
         self._ensure_profile_dir()
         self._status("連線 Chrome 瀏覽器並開啟 Gemini 新對話...", 0.1)
@@ -975,7 +974,8 @@ end tell
             timeout_seconds=timeout_seconds,
             expected_keywords=expected_keywords,
             is_new_chat=True,
-            expected_format="csv"
+            expected_format="csv",
+            min_csv_lines=min_csv_lines
         )
 
     def generate_html(self, prompt, target_url=None, headless=False, timeout_seconds=300, expected_keywords=None):

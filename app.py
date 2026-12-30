@@ -13,6 +13,8 @@ from git_handler import GitHandler
 import slide_builder
 import quiz_builder
 import tts_generator
+import sheet_loader
+import progress_tracker
 
 BASE_DIR = Path(os.environ.get("VOCAB_PROJECT_DIR", Path(__file__).parent.resolve()))
 CONFIG_FILE = BASE_DIR / "config.json"
@@ -419,6 +421,17 @@ class AppAPI:
                     self.window.evaluate_js("window.setPendingConfirmState(false)")
                     self._status_js("🎉 成功上傳 GitHub！", 1.0)
                     self._log_js(f"✅ 投影片 {target.name} 已成功 Commit 並 Push 至 GitHub！")
+                    # 自動在 progress.json 標記該投影片已確認完成
+                    try:
+                        m_j = re.search(r'w0*(\d+)d(\d+)', target.stem, re.IGNORECASE)
+                        m_e = re.search(r'ew0*(\d+)', target.stem, re.IGNORECASE)
+                        if target_track == "junior" and m_j:
+                            progress_tracker.set_item_status("junior", int(m_j.group(1)), f"d{int(m_j.group(2))}_slide", "confirmed")
+                        elif target_track == "elem" and m_e:
+                            progress_tracker.set_item_status("elem", int(m_e.group(1)), "slide", "confirmed")
+                        self.window.evaluate_js("window.refreshWeekProgress && window.refreshWeekProgress()")
+                    except Exception:
+                        pass
                     if target_track == "junior":
                         quiz_fn = quiz_builder.get_quiz_filename(target_words, target_filename or target.name)
                         safe_quiz_fn = json.dumps(quiz_fn)
@@ -542,13 +555,219 @@ class AppAPI:
             self._log_js("⚠️ 尚未找到已生成的考題檔案。")
             return {"success": False, "message": "尚未生成任何考題檔案"}
 
-    def open_quizzes_folder(self):
-        """在 Finder 中開啟考題目錄 junior/quizzes/"""
-        quiz_dir = BASE_DIR / "junior" / "quizzes"
+    def open_quizzes_folder(self, track_id=None):
+        """在 Finder 中開啟考題目錄 junior/quizzes/ 或 elem/quizzes/"""
+        tr = track_id or self.active_track or "junior"
+        folder = "elem" if tr == "elem" else "junior"
+        quiz_dir = BASE_DIR / folder / "quizzes"
         quiz_dir.mkdir(parents=True, exist_ok=True)
         subprocess.run(["open", str(quiz_dir)])
-        self._log_js(f"📂 已在 Finder 開啟考題資料夾: junior/quizzes/")
+        self._log_js(f"📂 已在 Finder 開啟考題資料夾: {folder}/quizzes/")
         return {"success": True}
+
+    def get_sheet_weeks(self, track_id="junior", force_refresh=False):
+        """從 Google Sheet 讀取可用週次清單並附帶目前最新進度"""
+        try:
+            weeks = sheet_loader.list_weeks(track_id, force_refresh=bool(force_refresh))
+            summary = progress_tracker.get_summary_status(track_id, max_week=max(weeks) if weeks else 20)
+            return {"ok": True, "weeks": weeks, "latest_week": summary["latest_week"], "progress": summary["progress"]}
+        except Exception as e:
+            self._log_js(f"⚠️ 讀取 Google Sheet 失敗: {e}")
+            weeks = list(range(1, 21))
+            summary = progress_tracker.get_summary_status(track_id, max_week=20)
+            return {"ok": False, "error": str(e), "weeks": weeks, "latest_week": summary["latest_week"], "progress": summary["progress"]}
+
+    def get_week_progress(self, track_id="junior", week_num=1):
+        return progress_tracker.get_week_progress(track_id, int(week_num))
+
+    def confirm_progress_item(self, track_id, week_num, item_key, status="confirmed"):
+        prog = progress_tracker.set_item_status(track_id, int(week_num), item_key, status)
+        self._log_js(f"✅ 已標記進度 [{track_id} W{int(week_num):02d} · {item_key}] → {status}")
+        return prog
+
+    def load_from_sheet(self, track_id, week_num, day_num=None, mode="daily"):
+        """從 Google Sheet 自動載入指定週次/天數的單字資料"""
+        try:
+            w = int(week_num)
+            if track_id == "junior":
+                if mode == "live":
+                    res = sheet_loader.load_junior_week(w)
+                    self._log_js(f"📥 已從 Google Sheet 載入國中組 W{w:02d} 整週總複習共 {res['count']} 個單字！")
+                else:
+                    d = int(day_num or 1)
+                    res = sheet_loader.load_junior_day(w, d)
+                    self._log_js(f"📥 已從 Google Sheet 載入國中組 W{w:02d}-D{d} 共 {res['count']} 個單字！")
+            else:
+                res = sheet_loader.load_elem_week(w)
+                self._log_js(f"📥 已從 Google Sheet 載入國小組 EW{w:02d} 共 {res['count']} 個單字！")
+            return {"ok": True, **res}
+        except Exception as e:
+            self._log_js(f"❌ 載入 Google Sheet 單字失敗: {e}")
+            return {"ok": False, "error": str(e)}
+
+    def generate_quiz_by_mode(self, track_id, mode, week_num, day_num=None, custom_words=None):
+        """
+        統一生成 4 種 Blooket CSV 考題：
+          - junior + daily: WXX-Y.csv (50 題，Gemini)
+          - junior + live:  JWXXT.csv (50 題，Gemini，自動載入整週 50 字)
+          - elem + daily:   EWXX.csv  (60 題，本機秒產！)
+          - elem + live:    EWXXT.csv (20 題，Gemini)
+        """
+        if self.is_running:
+            return {"status": "busy", "message": "目前有工作正在執行中，請稍候..."}
+
+        w = int(week_num)
+        d = int(day_num) if day_num else 1
+        words = (custom_words or "").strip()
+
+        # 若未提供文字或為國中連線總複習，自動從 Google Sheet 抓取
+        if not words or (track_id == "junior" and mode == "live"):
+            loaded = self.load_from_sheet(track_id, w, d, mode=mode)
+            if loaded.get("ok") and loaded.get("text"):
+                words = loaded["text"]
+
+        if not words:
+            return {"status": "error", "message": "找不到可用單字資料，請先從總表載入或貼上單字。"}
+
+        # 決定檔名、目錄、進度 key 與預期題數
+        if track_id == "junior" and mode == "live":
+            quiz_filename = f"JW{w:02d}T.csv"
+            quiz_dir = BASE_DIR / "junior" / "quizzes"
+            item_key = "live_quiz"
+            expected_q = 50
+            min_lines = 45
+            check_no_cn = True
+        elif track_id == "junior":
+            quiz_filename = f"W{w:02d}-{d}.csv"
+            quiz_dir = BASE_DIR / "junior" / "quizzes"
+            item_key = f"d{d}_offline"
+            expected_q = 50
+            min_lines = 45
+            check_no_cn = False
+        elif track_id == "elem" and mode == "daily":
+            quiz_filename = f"EW{w:02d}.csv"
+            quiz_dir = BASE_DIR / "elem" / "quizzes"
+            item_key = "offline_quiz"
+            expected_q = 60
+            min_lines = 55
+            check_no_cn = False
+        else:
+            quiz_filename = f"EW{w:02d}T.csv"
+            quiz_dir = BASE_DIR / "elem" / "quizzes"
+            item_key = "live_quiz"
+            expected_q = 20
+            min_lines = 18
+            check_no_cn = True
+
+        # 國小平日離線考題 (60 題)：本機演算法瞬間產出，不需等 Gemini！
+        if track_id == "elem" and mode == "daily":
+            cleaned_csv, parsed_words = quiz_builder.generate_elem_offline_csv(words)
+            if not cleaned_csv:
+                return {"status": "error", "message": "單字解析失敗，請確認格式。"}
+            quiz_dir.mkdir(parents=True, exist_ok=True)
+            quiz_path = quiz_dir / quiz_filename
+            quiz_path.write_text(cleaned_csv, encoding="utf-8-sig")
+            self.latest_quiz_file = quiz_path
+            report = quiz_builder.validate_blooket_csv(cleaned_csv, expected_count=len(parsed_words) * 3, check_no_chinese_options=False)
+            progress_tracker.set_item_status("elem", w, item_key, "generated")
+            self._log_js(f"⚡ 國小組平日離線考題即時生成完成：{quiz_filename}（{report['summary']}）")
+            self._status_js(f"考題 {quiz_filename} 生成完成！", 1.0)
+            payload = json.dumps({
+                "filename": quiz_filename,
+                "summary": report["summary"],
+                "track": track_id,
+                "week": w,
+                "item_key": item_key,
+                "folder": f"{quiz_dir.parent.name}/quizzes/",
+            })
+            self.window.evaluate_js(f"window.setQuizCompleteState(true, {payload})")
+            self.window.evaluate_js("window.refreshWeekProgress && window.refreshWeekProgress()")
+            return {"status": "done", "filename": quiz_filename}
+
+        # 其餘 3 種模式透過 Gemini 新對話生成
+        if track_id == "junior" and mode == "live":
+            prompt, parsed_words = quiz_builder.build_junior_live_quiz_prompt(words, filename=quiz_filename)
+        elif track_id == "junior":
+            prompt, parsed_words = quiz_builder.build_blooket_quiz_prompt(words, filename=quiz_filename)
+        else:
+            prompt, parsed_words = quiz_builder.build_elem_live_quiz_prompt(words, filename=quiz_filename)
+
+        if not parsed_words:
+            return {"status": "error", "message": "單字格式解析失敗，請確認至少包含一組單字。"}
+
+        self.is_running = True
+        self.window.evaluate_js(f"window.setRunningState(true, '正在生成 {quiz_filename}...')")
+        self._log_js(f"📝 開始透過 Gemini 生成考題 CSV：{quiz_filename}（共 {len(parsed_words)} 個單字）...")
+
+        def _worker():
+            try:
+                cfg = {}
+                if CONFIG_FILE.exists():
+                    with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                        cfg = json.load(f)
+
+                automator = GeminiAutomator(
+                    cfg,
+                    status_callback=self._status_js,
+                    log_callback=self._log_js
+                )
+                self.current_automator = automator
+
+                expected_keywords = {
+                    "vocab_keywords": [p["word"] for p in parsed_words[:5]]
+                }
+
+                raw_csv = automator.generate_csv(
+                    prompt,
+                    timeout_seconds=300,
+                    expected_keywords=expected_keywords,
+                    min_csv_lines=min_lines
+                )
+
+                if not raw_csv:
+                    self._status_js("考題生成失敗或未能擷取回應", 0.0)
+                    self._log_js("❌ 未能成功取得 Gemini 的考題 CSV 回應。")
+                    return
+
+                cleaned_csv = quiz_builder.clean_blooket_csv(raw_csv)
+                if not cleaned_csv:
+                    self._status_js("考題內容驗證失敗", 0.0)
+                    self._log_js("❌ 擷取到的內容非有效 Blooket 考題表格格式。")
+                    return
+
+                quiz_dir.mkdir(parents=True, exist_ok=True)
+                quiz_path = quiz_dir / quiz_filename
+                quiz_path.write_text(cleaned_csv, encoding="utf-8-sig")
+
+                self.latest_quiz_file = quiz_path
+                report = quiz_builder.validate_blooket_csv(
+                    cleaned_csv,
+                    expected_count=expected_q,
+                    check_no_chinese_options=check_no_cn,
+                )
+                progress_tracker.set_item_status(track_id, w, item_key, "generated")
+                self._log_js(f"🎉 考題 CSV 生成成功：{quiz_filename}（{report['summary']}），已存至 {quiz_dir.parent.name}/quizzes/{quiz_filename}")
+                self._status_js(f"考題 {quiz_filename} 生成完成！", 1.0)
+
+                payload = json.dumps({
+                    "filename": quiz_filename,
+                    "summary": report["summary"],
+                    "track": track_id,
+                    "week": w,
+                    "item_key": item_key,
+                    "folder": f"{quiz_dir.parent.name}/quizzes/",
+                })
+                self.window.evaluate_js(f"window.setQuizCompleteState(true, {payload})")
+                self.window.evaluate_js("window.refreshWeekProgress && window.refreshWeekProgress()")
+            except Exception as e:
+                self._log_js(f"❌ 生成考題時發生錯誤: {str(e)}")
+                self._status_js(f"考題生成錯誤: {str(e)}", 0.0)
+            finally:
+                self.is_running = False
+                self.window.evaluate_js("window.setRunningState(false)")
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return {"status": "started", "filename": quiz_filename}
 
     def regenerate_current(self, custom_track=None, custom_words=None, custom_filename=None):
         """使用者點擊『重新生成』時，放棄當前產出並重新啟動生成（優先採用前端最新修改的文字與檔名）"""
@@ -1018,6 +1237,18 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <div id="filenameHint">格式建議：2026_w03d5 (依星期自動命名)</div>
   </div>
 
+  <!-- Google Sheet 週次選擇與每週進度看板 -->
+  <div id="weekProgressBar" style="margin: 0 24px 12px 24px; padding: 10px 14px; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.78rem;">
+    <div style="display: flex; align-items: center; gap: 6px;">
+      <span style="font-weight: 700; color: #38bdf8;">📊 總表週次：</span>
+      <select id="weekSelector" onchange="onWeekChanged()" style="background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 4px 8px; font-weight: 700; font-size: 0.8rem;">
+        <option value="15">W15</option>
+      </select>
+      <button class="btn btn-outline" onclick="loadSheetWeeks(true)" style="padding: 3px 8px; font-size: 0.72rem;" title="重新從 Google Sheet 同步">🔄 同步</button>
+    </div>
+    <div id="weekChecklistItems" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1;"></div>
+  </div>
+
   <main>
     <!-- 左側控制與編輯區 -->
     <div class="card">
@@ -1096,13 +1327,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             </div>
             <button class="btn btn-outline" onclick="setQuizCompleteState(false)" style="padding: 2px 6px; font-size: 0.7rem;">✕</button>
           </div>
-          <div style="font-size: 0.78rem; color: #cbd5e1;">50 題 Blooket Import Template CSV 已存入 junior/quizzes/，可直接匯入 Blooket。</div>
+          <div id="quizSummaryText" style="font-size: 0.78rem; color: #cbd5e1;">Blooket Import Template CSV 已存檔，請開啟確認內容無誤後按下確認。</div>
           <div style="display: flex; gap: 8px;">
-            <button class="btn btn-secondary" onclick="onOpenLatestQuiz()" style="padding: 6px 12px; font-size: 0.78rem; flex: 1;">
+            <button class="btn btn-secondary" onclick="onOpenLatestQuiz()" style="padding: 6px 10px; font-size: 0.78rem; flex: 1;">
               📄 開啟考題 CSV
             </button>
-            <button class="btn btn-secondary" onclick="onOpenQuizzesFolder()" style="padding: 6px 12px; font-size: 0.78rem; flex: 1;">
-              📂 開啟考題夾
+            <button class="btn btn-secondary" onclick="onOpenQuizzesFolder()" style="padding: 6px 10px; font-size: 0.78rem;">
+              📂 考題夾
+            </button>
+            <button class="btn btn-success" id="btnConfirmQuizOk" onclick="onConfirmQuizOk()" style="padding: 6px 12px; font-size: 0.78rem; font-weight: 700; flex: 1;">
+              ✅ 確認考題無誤
             </button>
           </div>
         </div>
@@ -1247,6 +1481,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         // 呈現當前組別
         applyTrackUI(currentTrack);
 
+        // 載入 Google Sheet 週次與進度看板
+        loadSheetWeeks(false);
+
         // 啟動自動登入檢測
         window.pywebview.api.auto_init_login();
       } catch (err) {
@@ -1298,13 +1535,135 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         urlBadge.textContent = '連線：國小組專屬對話';
         hint.textContent = '格式建議：2026_ew02 (依週次自動命名)';
         if (btnQuiz) btnQuiz.style.display = 'none';
-        if (btnBottomQuizzes) btnBottomQuizzes.style.display = 'none';
+        if (btnBottomQuizzes) btnBottomQuizzes.style.display = 'inline-flex';
       }
 
       // 載入該組別文字
       const text = wordsMemory[trackId] || sampleWords[trackId] || "";
       document.getElementById('wordsInput').value = text;
       tryAutoFilename(text);
+      loadSheetWeeks(false);
+    }
+
+    let currentWeekNum = 15;
+    let currentDayNum = 1;
+    let latestQuizMeta = null;
+
+    function statusIcon(st) {
+      if (st === 'confirmed') return '✅';
+      if (st === 'generated') return '🟡';
+      return '⬜';
+    }
+
+    async function loadSheetWeeks(forceRefresh) {
+      if (!window.pywebview) return;
+      try {
+        const res = await window.pywebview.api.get_sheet_weeks(currentTrack, !!forceRefresh);
+        const sel = document.getElementById('weekSelector');
+        if (!sel) return;
+        const weeks = (res && res.weeks && res.weeks.length) ? res.weeks : [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15];
+        const prevVal = parseInt(sel.value, 10);
+        sel.innerHTML = weeks.map(w => `<option value="${w}">W${String(w).padStart(2, '0')}</option>`).join('');
+        if (weeks.includes(prevVal) && !forceRefresh) {
+          currentWeekNum = prevVal;
+        } else if (res && res.latest_week && weeks.includes(res.latest_week)) {
+          currentWeekNum = res.latest_week;
+        } else {
+          currentWeekNum = weeks[0];
+        }
+        sel.value = String(currentWeekNum);
+        await refreshWeekProgress();
+      } catch (e) {
+        appendLog('[總表] 載入週次失敗: ' + e);
+      }
+    }
+
+    async function onWeekChanged() {
+      const sel = document.getElementById('weekSelector');
+      if (!sel) return;
+      currentWeekNum = parseInt(sel.value, 10) || 1;
+      await refreshWeekProgress();
+    }
+
+    async function refreshWeekProgress() {
+      if (!window.pywebview) return;
+      const prog = await window.pywebview.api.get_week_progress(currentTrack, currentWeekNum);
+      renderWeekChecklist(prog);
+    }
+    window.refreshWeekProgress = refreshWeekProgress;
+
+    function renderWeekChecklist(prog) {
+      const box = document.getElementById('weekChecklistItems');
+      if (!box || !prog || !prog.items) return;
+      const items = prog.items;
+      const wStr = String(currentWeekNum).padStart(2, '0');
+
+      if (currentTrack === 'junior') {
+        let html = '';
+        for (let d = 1; d <= 5; d++) {
+          const sSt = items[`d${d}_slide`] || 'pending';
+          const qSt = items[`d${d}_offline`] || 'pending';
+          html += `<button class="btn btn-outline" onclick="onLoadSheetDay(${d})" style="padding: 3px 8px; font-size: 0.74rem; gap: 4px;" title="點擊從 Google Sheet 載入 W${wStr}-D${d}（左燈：投影片 / 右燈：平日考題）">
+            <strong>D${d}</strong> <span>${statusIcon(sSt)}</span><span>${statusIcon(qSt)}</span>
+          </button>`;
+        }
+        const liveSt = items['live_quiz'] || 'pending';
+        html += `<button class="btn btn-outline" onclick="onGenerateQuizMode('live')" style="padding: 4px 10px; font-size: 0.75rem; color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); margin-left: auto;" title="自動彙整 W${wStr} 週一～週五共 50 字生成週日連線考題">
+          🏆 週日連線考題 (JW${wStr}T) ${statusIcon(liveSt)}
+        </button>`;
+        box.innerHTML = html;
+      } else {
+        const sSt = items['slide'] || 'pending';
+        const oSt = items['offline_quiz'] || 'pending';
+        const lSt = items['live_quiz'] || 'pending';
+        box.innerHTML = `
+          <button class="btn btn-outline" onclick="onLoadSheetDay(1)" style="padding: 4px 10px; font-size: 0.75rem; color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">
+            📥 載入 EW${wStr} (20字) ${statusIcon(sSt)}
+          </button>
+          <button class="btn btn-outline" onclick="onGenerateQuizMode('daily')" style="padding: 4px 10px; font-size: 0.75rem; color: #34d399; border-color: rgba(52, 211, 153, 0.4);" title="本機即時生成 60 題 Blooket 離線考題">
+            ⚡ 平日離線考題 (EW${wStr}) ${statusIcon(oSt)}
+          </button>
+          <button class="btn btn-outline" onclick="onGenerateQuizMode('live')" style="padding: 4px 10px; font-size: 0.75rem; color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); margin-left: auto;" title="透過 Gemini 生成 20 題週一總複習連線考題">
+            🏆 週一連線考題 (EW${wStr}T) ${statusIcon(lSt)}
+          </button>
+        `;
+      }
+    }
+
+    async function onLoadSheetDay(dayNum) {
+      if (!window.pywebview) return;
+      currentDayNum = dayNum || 1;
+      const res = await window.pywebview.api.load_from_sheet(currentTrack, currentWeekNum, currentDayNum, 'daily');
+      if (res && res.ok) {
+        document.getElementById('wordsInput').value = res.text;
+        wordsMemory[currentTrack] = res.text;
+        if (res.filename) {
+          document.getElementById('filenameInput').value = res.filename;
+        } else {
+          tryAutoFilename(res.text);
+        }
+      } else {
+        alert('讀取 Google Sheet 失敗：' + (res && res.error ? res.error : '未知錯誤'));
+      }
+    }
+
+    function onGenerateQuizMode(mode) {
+      if (!window.pywebview) return;
+      const words = document.getElementById('wordsInput').value;
+      setQuizCompleteState(false);
+      window.pywebview.api.generate_quiz_by_mode(currentTrack, mode, currentWeekNum, currentDayNum, words);
+    }
+
+    async function onConfirmQuizOk() {
+      if (!window.pywebview || !latestQuizMeta) return;
+      await window.pywebview.api.confirm_progress_item(
+        latestQuizMeta.track,
+        latestQuizMeta.week,
+        latestQuizMeta.item_key,
+        'confirmed'
+      );
+      setQuizCompleteState(false);
+      await refreshWeekProgress();
     }
 
     function onStartGenerateQuiz() {
@@ -1336,12 +1695,24 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       window.pywebview.api.generate_blooket_quiz(words);
     }
 
-    function setQuizCompleteState(isComplete, filename) {
+    function setQuizCompleteState(isComplete, payload) {
       const banner = document.getElementById('quizCompleteBanner');
       const filenameText = document.getElementById('quizFilenameText');
+      const summaryText = document.getElementById('quizSummaryText');
+      const confirmBtn = document.getElementById('btnConfirmQuizOk');
       if (isComplete) {
         banner.style.display = 'flex';
-        if (filenameText) filenameText.textContent = filename || '';
+        if (typeof payload === 'object' && payload !== null) {
+          latestQuizMeta = payload;
+          if (filenameText) filenameText.textContent = payload.filename || '';
+          if (summaryText) summaryText.textContent = `${payload.summary || ''}（已存入 ${payload.folder || ''}，請開啟確認無誤後按確認）`;
+          if (confirmBtn) confirmBtn.style.display = 'inline-flex';
+        } else {
+          latestQuizMeta = null;
+          if (filenameText) filenameText.textContent = payload || '';
+          if (summaryText) summaryText.textContent = 'Blooket Import Template CSV 已存檔，可直接開啟確認。';
+          if (confirmBtn) confirmBtn.style.display = 'none';
+        }
       } else {
         banner.style.display = 'none';
       }
@@ -1355,7 +1726,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     function onOpenQuizzesFolder() {
       if (window.pywebview) {
-        window.pywebview.api.open_quizzes_folder();
+        window.pywebview.api.open_quizzes_folder(currentTrack);
       }
     }
 

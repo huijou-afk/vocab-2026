@@ -6,3 +6,4 @@ __pycache__/
 *.app/
 junior/quizzes/
 service_account.json
+elem/quizzes/
