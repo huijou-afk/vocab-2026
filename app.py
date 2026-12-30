@@ -1259,7 +1259,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         <option value="15">W15</option>
       </select>
       <span style="font-weight: 600; color: #94a3b8; margin-left: 4px;">起始日期：</span>
-      <input type="text" id="startDateInput" placeholder="YYYY/MM/DD" onchange="onStartDateChanged()" style="width: 105px; background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 4px 8px; font-size: 0.78rem; font-family: monospace;" title="填入該週第 1 天日期（例如 2027/01/04），系統將自動推算 D1~D5 或 7 天區間">
+      <input type="date" id="startDateInput" onchange="onStartDateChanged()" style="width: 132px; background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 3px 8px; font-size: 0.78rem; font-family: monospace; color-scheme: dark; cursor: pointer;" title="點選月曆設定該週第 1 天日期，系統將自動推算 D1~D5 或 7 天區間">
       <button class="btn btn-outline" onclick="loadSheetWeeks(true)" style="padding: 3px 8px; font-size: 0.72rem;" title="重新從 Google Sheet 同步">🔄 同步</button>
     </div>
     <div id="weekChecklistItems" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1;"></div>
@@ -1613,22 +1613,21 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       if (!inp) return;
       const saved = getSavedStartDate(currentTrack, currentWeekNum);
       if (saved) {
-        inp.value = saved;
+        inp.value = saved.replace(/\//g, '-');
       } else {
-        // 預設以 W01 = 2026/09/07 推算，使用者可隨時覆寫
+        // 預設以 W01 = 2026/09/07 推算，使用者可隨時透過月曆修改
         const d = new Date(2026, 8, 7 + (currentWeekNum - 1) * 7);
         const y = d.getFullYear();
         const m = String(d.getMonth() + 1).padStart(2, '0');
         const day = String(d.getDate()).padStart(2, '0');
-        inp.value = `${y}/${m}/${day}`;
+        inp.value = `${y}-${m}-${day}`;
       }
     }
 
     function onStartDateChanged() {
       const inp = document.getElementById('startDateInput');
       if (!inp) return;
-      const val = inp.value.trim().replace(/-/g, '/');
-      inp.value = val;
+      const val = inp.value.trim();
       saveStartDate(currentTrack, currentWeekNum, val);
     }
 
