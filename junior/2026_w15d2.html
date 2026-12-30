@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2026 一起背單字 (國中組) - [W15] [W15]2027/01/05(二)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --primary-blue: #0369a1;
+      --accent-orange: #ea580c;
+      --stage-width: 1200px;
+      --stage-height: 675px;
+    }
+
+    body {
+      font-family: 'Fredoka', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0f172a;
+      color: #1e293b;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #viewport-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    #presentation-stage {
+      position: relative;
+      width: var(--stage-width);
+      height: var(--stage-height);
+      transform-origin: center center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+      border-radius: 28px;
+      background-color: #ffffff;
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: transform 0.15s ease-out;
+    }
+
+    .slide-view {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      transform: scale(0.985);
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide-view.active {
+      opacity: 1;
+      visibility: visible;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .card-shadow {
+      box-shadow: 0 8px 24px -4px rgba(3, 105, 161, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.04);
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 10px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #93c5fd;
+      border-radius: 10px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #0284c7;
+    }
+
+    /* RWD Mobile Portrait (< 768px) */
+    @media (max-width: 767px) {
+      body {
+        overflow: auto;
+      }
+      #viewport-wrapper {
+        align-items: stretch;
+        height: 100vh;
+        height: 100dvh;
+      }
+      #presentation-stage {
+        width: 100% !important;
+        height: 100% !important;
+        transform: none !important;
+        border-radius: 0 !important;
+        border-width: 0 !important;
+        box-shadow: none !important;
+      }
+      .slide-view {
+        position: relative;
+        height: 100%;
+        overflow-y: auto;
+        padding: 1rem !important;
+        -webkit-overflow-scrolling: touch;
+      }
+      .slide-view:not(.active) {
+        display: none !important;
+      }
+      .mobile-deck-grid {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 1rem !important;
+        height: auto !important;
+      }
+      .mobile-card-fix {
+        width: 100% !important;
+        height: auto !important;
+        min-height: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="viewport-wrapper">
+    <main id="presentation-stage" class="relative flex flex-col justify-between bg-gradient-to-br from-sky-50 via-white to-blue-50 border-4 border-sky-200">
+      
+      <!-- Slide Content Area (No Header) -->
+      <div id="slides-container" class="relative flex-1 w-full h-full overflow-hidden">
+        
+        <!-- COVER SLIDE (Strictly 3 Elements: Title, Date, Category Tags) -->
+        <section class="slide-view active p-6 md:p-10 flex flex-col items-center justify-center text-center relative" data-title="封面 (Cover)">
+          <div class="max-w-3xl flex flex-col items-center justify-center my-auto">
+            
+            <!-- 1. Big Main Title -->
+            <h2 class="text-4xl sm:text-5xl md:text-6xl font-black text-sky-900 tracking-wide mb-6 md:mb-8 drop-shadow-sm font-['Fredoka']">
+              2026 一起背單字 <span class="text-orange-600">(國中組)</span>
+            </h2>
+
+            <!-- 2. Date -->
+            <div class="text-lg sm:text-xl md:text-2xl font-bold text-slate-700 bg-white/95 px-6 md:px-8 py-2.5 md:py-3.5 rounded-2xl border-2 border-sky-200 shadow-sm mb-6 md:mb-8">
+              📅 [W15]2027/01/05(二)
+            </div>
+
+            <!-- 3. Category Tags -->
+            <div class="flex flex-wrap justify-center gap-3 md:gap-3.5 max-w-xl">
+              <span class="px-4 md:px-5 py-2 md:py-2.5 rounded-xl bg-amber-50 text-amber-700 text-base md:text-xl font-bold border border-amber-200 shadow-sm">🏷️ 基數與時間數字 (4字)</span>
+              <span class="px-4 md:px-5 py-2 md:py-2.5 rounded-xl bg-amber-50 text-amber-700 text-base md:text-xl font-bold border border-amber-200 shadow-sm">🏷️ 疑問詞與句型引導 (4字)</span>
+              <span class="px-4 md:px-5 py-2 md:py-2.5 rounded-xl bg-amber-50 text-amber-700 text-base md:text-xl font-bold border border-amber-200 shadow-sm">🏷️ 計算與原因邏輯 (4字)</span>
+              <span class="px-4 md:px-5 py-2 md:py-2.5 rounded-xl bg-amber-50 text-amber-700 text-base md:text-xl font-bold border border-amber-200 shadow-sm">🏷️ 建議與不可數名詞 (4字)</span>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Bottom Control Bar (Compact & Anti-Break Design) -->
+      <footer class="w-full px-3 md:px-8 py-2 md:py-3 bg-white/95 border-t border-sky-100 flex flex-col gap-1.5 md:gap-2 z-20 shrink-0">
+        <!-- Progress Bar -->
+        <div class="w-full bg-slate-100 h-1.5 md:h-2 rounded-full overflow-hidden border border-slate-200">
+          <div id="progress-bar-fill" class="bg-gradient-to-r from-sky-500 to-orange-400 h-full w-0 transition-all duration-300"></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-1 sm:gap-2">
+          <!-- Left: Prev & Pronounce Button -->
+          <div class="flex items-center gap-1 sm:gap-2">
+            <button id="prev-btn" onclick="prevSlide()" class="flex items-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-900 font-bold text-xs sm:text-sm transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">上一頁</span>
+            </button>
+            <button id="read-current-btn" onclick="speakCurrentWord()" class="flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-orange-100 hover:bg-orange-200 active:bg-orange-300 text-orange-900 font-bold text-xs sm:text-sm transition shadow-sm" title="朗讀此頁單字與例句">
+              <i data-lucide="volume-2" class="w-4 h-4 text-orange-600"></i>
+              <span class="hidden sm:inline">朗讀</span>
+            </button>
+          </div>
+
+          <!-- Middle: Direct Jump Dropdown & Counter -->
+          <div class="flex items-center gap-1.5 sm:gap-3">
+            <span id="slide-indicator" class="text-xs sm:text-sm font-bold text-slate-600 shrink-0">1 / 10</span>
+            <div class="relative">
+              <select id="slide-selector" onchange="goToSlide(parseInt(this.value))" class="appearance-none bg-slate-50 border border-slate-300 hover:border-sky-400 text-slate-700 text-xs sm:text-xs font-bold rounded-lg pl-2 sm:pl-3 pr-6 sm:pr-8 py-1 sm:py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-500 max-w-[130px] sm:max-w-[220px] truncate">
+              </select>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500 absolute right-1.5 sm:right-2.5 top-2 sm:top-2 pointer-events-none"></i>
+            </div>
+          </div>
+
+          <!-- Right: Next Button & Fullscreen Button -->
+          <div class="flex items-center gap-1 sm:gap-2">
+            <button id="next-btn" onclick="nextSlide()" class="flex items-center gap-1 px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white font-bold text-xs sm:text-sm transition shadow-md disabled:opacity-40 disabled:cursor-not-allowed">
+              <span>下一頁</span>
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+            <button id="fullscreen-btn" onclick="toggleFullScreen()" class="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shadow-sm" title="全螢幕切換 (快速鍵: F)">
+              <i id="fullscreen-icon" data-lucide="maximize" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </footer>
+
+    </main>
+  </div>
+
+  <script>
+    // 1. Vocabulary Dataset for [W05] 2026/10/02 (五)
+    const rawWords = [
+  {
+    "week": 15,
+    "day": 5,
+    "word": "eight",
+    "zh": "八（8）",
+    "pos": "num. | n.",
+    "category": "國中核心單字",
+    "collocations": "eight hours (八小時) / figure eight (八字形)",
+    "sentence": "Students usually spend eight hours at school on weekdays.",
+    "sentenceZh": "平日學生通常在學校待八個小時。"
+  },
+  {
+    "week": 15,
+    "day": 5,
+    "word": "nine",
+    "zh": "九（9）",
+    "pos": "num. | n.",
+    "category": "國中核心單字",
+    "collocations": "cloud nine (極度開心) / nine o'clock (九點鐘)",
+    "sentence": "The morning English class starts at nine o'clock sharp.",
+    "sentenceZh": "早上的英文課九點整準時開始。"
+  },
+  {
+    "week": 15,
+    "day": 5,
+    "word": "ten",
+    "zh": "十（10）",
+    "pos": "num. | n.",
+    "category": "國中核心單字",
+    "collocations": "ten years (十年) / top ten (前十名)",
+    "sentence": "He has played the classical violin for ten years.",
+    "sentenceZh": "他拉古典小提琴已經有十年了。"
+  },
+  {
+    "week": 15,
+    "day": 5,
+    "word": "eleven",
+    "zh": "11",
+    "pos": "num. | n.",
+    "category": "國中核心單字",
+    "collocations": "eleven o'clock (十一點) / number eleven (第十一號)",
+    "sentence": "We will have our lunch break at eleven thirty today.",
+    "sentenceZh": "我們今天將在十一點半進行午休。"
+  },
+  {
+    "week": 15,
+    "day": 5,
+    "word": "which",
+    "zh": "[疑問詞] 哪個",
+    "pos": "pron. | adj.",
+    "category": "國中核心單字",
+    "collocations": "which one (哪一個) / which color (哪種顏色)",
+    "sentence": "Which subject do you like better, English or math?",
+    "sentenceZh": "你比較喜歡哪個科目，英文還是數學？"
+  },
+  {
+    "week": 15,
+    "day": 5,
+    "word": "whose",
+    "zh": "[疑問詞] 誰的",
+    "pos": "pron. | adj.",
+    "category": "國中核心單字",
+    "collocations": "whose is this (這是誰的) / whose turn (輪到誰)",
+    "sentence": "Whose umbrella is this lying on the front desk?",
+    "sentenceZh": "放在前台的這把雨傘是誰的？"
+  },
+  {
+    "week": 15,
+    "day": 5,
+    "word": "why",
+    "zh": "[疑問詞] 為什麼",
+    "pos": "adv. | conj.",
+    "category": "國中核心單字",
+    "collocations": "that is why (那就是為什麼) / why not (何不)",
+    "sentence": "Why didn't you attend the meeting yesterday afternoon?",
+    "sentenceZh": "你昨天下午為什麼沒有出席會議？"
+  },
+  {
+    "week": 15,
+    "day": 5,
+    "word": "count",
+    "zh": "計算",
+    "pos": "v. | n.",
+    "category": "國中核心單字",
+    "collocations": "count on (指望；依靠) / count down (倒數計時)",
+    "sentence": "Let's count down the seconds to welcome the New Year.",
+    "sentenceZh": "讓我們一起倒數秒數迎接新年。"
+  },
+  {
+    "week": 15,
+    "day": 5,
+    "word": "reason",
+    "zh": "原因",
+    "pos": "n. | v.",
+    "category": "國中核心單字",
+    "collocations": "reason for (……的原因) / for some reason (出於某種原因)",
+    "sentence": "Tell me the true reason why you were absent yesterday.",
+    "sentenceZh": "告訴我你昨天缺席的真正原因。"
+  },
+  {
+    "week": 15,
+    "day": 5,
+    "word": "advice",
+    "zh": "忠告；勸告",
+    "pos": "n.",
+    "category": "國中核心單字",
+    "collocations": "give advice (給予建議) / a piece of advice (一則忠告)",
+    "sentence": "My teacher gave me some helpful advice on exam preparation.",
+    "sentenceZh": "老師在備考方面給了我一些實用的建議。"
+  }
+];
+
+    // 2. Supplementary Focus Data (嚴格聚焦目標單字本體的國中會考資料庫)
+    const supplementaryData = {
+  "eight": {
+    "pos": "num. | n.",
+    "forms": "序數 eighth (第八)；複合字 eighteen (十八)、eighty (八十)；名詞複數 eights (八的倍數/八號)",
+    "examPoint": "【會考核心數字與時間考點】：1. 基數 eight 可修飾可數名詞複數（eight hours），亦可作代名詞或名詞指「八」。2. 注意拼寫：eighteen、eighty 皆在八的字尾加上原字母，不重複 t。",
+    "phrases": "eight o'clock (八點整) / at eight (在八點) / eight hundred (八百) / figure eight (8字形)",
+    "grammar": "作基數詞時無複數變化；表示「數百、數千」且前面有具體數字時，hundred/thousand 用單數（如 eight hundred）。"
+  },
+  "nine": {
+    "pos": "num. | n.",
+    "forms": "序數 ninth (第九，注意去 e 加 th)；複合字 nineteen (十九)、ninety (九十)；名詞複數 nines",
+    "examPoint": "【會考核心拼寫與序數考點】：1. 序數 ninth 易拼錯為 nineth，務必記得去掉字尾不發音的 e。2. nineteen 與 ninety 的拼寫皆保留完整 nine，不省字母。",
+    "phrases": "nine o'clock (九點整) / at nine (在九點) / cloud nine (極度快樂/九霄雲上) / nine-to-five (朝九晚五的)",
+    "grammar": "用於表示時間、日期或編號時，常置於名詞前或獨立作數字指稱；在日常口語中可作代名詞指代「九」。"
+  },
+  "ten": {
+    "pos": "num. | n.",
+    "forms": "序數 tenth (第十)；名詞複數 tens；衍生詞 tenfold (十倍的/十倍地)",
+    "examPoint": "【會考核心數量與倍數考點】：1. 會考常考「一段時間／金錢／距離」作主詞時，整體視為單數，如 Ten years is a long time.。2. 片語 tens of 搭配複數名詞表示「數十個」。",
+    "phrases": "ten o'clock (十點整) / tens of (數十的) / top ten (前十名) / ten times (十倍)",
+    "grammar": "當表示時間、距離或金額的複數數量作為一個整體概念作主詞時，動詞多用單數形。"
+  },
+  "eleven": {
+    "pos": "num. | n.",
+    "forms": "序數 eleventh (第十一)；名詞複數 elevens",
+    "examPoint": "【會考核心時間表達與聽讀考點】：1. 會考聽力與閱讀常出現時間表達，如 eleven thirty 或 half past eleven（十一點半）。2. 序數 eleventh 為規律字尾加 th，重音落在第二音節。",
+    "phrases": "eleven o'clock (十一點整) / eleven thirty (十一點半) / at eleven (在十一點) / starting eleven (足球先發十一人)",
+    "grammar": "作為基數詞可修飾複數名詞或表示鐘點；在運動賽事語境中可作名詞指「先發陣容（十一人）」。"
+  },
+  "which": {
+    "pos": "pron. | adj.",
+    "forms": "疑問代名詞/形容詞 which（無複數與格位變化）；關係代名詞 which（指物或整個句子）",
+    "examPoint": "【會考核心疑問詞與關代考點】：1. 疑問句中，which 用於「有限範圍內的選擇」（Which do you like better, A or B?），不同於 what 的開放性提問。2. 關係代名詞 which 先行詞為事物，且可引導非限定用法補充說明前句。",
+    "phrases": "which one (哪一個) / in which (在其中) / no matter which (無論哪一個) / after which (在那之後)",
+    "grammar": "作疑問形容詞時直接接名詞（如 which subject）；作疑問代名詞時可單獨作主詞、受詞或接 of 結構（which of...）。"
+  },
+  "whose": {
+    "pos": "pron. | adj.",
+    "forms": "疑問所有格/關係所有格 whose；對應人稱代名詞所有格 his / her / its / their",
+    "examPoint": "【會考核心所有格疑問與關代考點】：1. whose 後面必須緊接名詞（Whose umbrella is this?），不能單獨作主詞或受詞。2. 在關係子句中，whose 可指人或物，表示「……的」，等同於 of which / of whom 的所有格概念。",
+    "phrases": "whose turn (輪到誰) / whose fault (誰的錯) / whose name (誰的名字) / whose side (站在誰那一邊)",
+    "grammar": "whose 兼具疑問詞與關係代名詞功能，且不論先行詞為單數或複數、有生命或無生命，皆使用 whose。"
+  },
+  "why": {
+    "pos": "adv. | conj.",
+    "forms": "疑問副詞/關係副詞 why；同義疑問詞組 what ... for",
+    "examPoint": "【會考核心疑問副詞與名詞子句考點】：1. 問句中 why 詢問原因，回答常用 Because...（口語有時簡答 Why not? 表贊成或提議）。2. 在間接問句或關係子句中，語序必須為「疑問詞/關係副詞 + 主詞 + 動詞」，不可倒裝。",
+    "phrases": "why not (為什麼不呢/好啊) / that's why (那就是為什麼) / for no reason why (無緣無故地) / wonder why (想知道為什麼)",
+    "grammar": "why 引導副詞性問句或名詞子句時，子句內部維持直敘句語序；若用於 reason 之後，常可省略 why 或改用 that。"
+  },
+  "count": {
+    "pos": "v. | n.",
+    "forms": "三態 counted / counted / counting；名詞 count（計算/總數）；衍生詞 countable（可數的）、uncountable（不可數的）、account（帳戶/說明）",
+    "examPoint": "【會考核心動詞片語與詞彙衍生考點】：1. 會考高頻片語 count on / depend on（依賴、指望）與 count down（倒數計時）。2. 詞彙辨析常考 countable 與 uncountable 名詞概念。",
+    "phrases": "count down (倒數) / count on (依賴/指望) / count up (合計/加起來) / keep count of (計算/掌握數量)",
+    "grammar": "作及物動詞時可接受詞表示「數一數、算入」；作不及物動詞時可指「有價值、算數」（Every second counts.）。"
+  },
+  "reason": {
+    "pos": "n. | v.",
+    "forms": "名詞複數 reasons；形容詞 reasonable（合理的/公道的）、unreasonable；副詞 reasonably；動詞 reasoned / reasoned / reasoning",
+    "examPoint": "【會考核心句型與詞彙辨析考點】：1. 必考固定搭配：the reason why...（……的原因）或 the reason for + 名詞/動名詞。2. 注意 reason（原因/理由）與 excuse（藉口/託辭）在語境上的正負向差異。",
+    "phrases": "the reason why (……的原因) / reason for (……的理由) / for no reason (無緣無故) / stand to reason (合情合理)",
+    "grammar": "作名詞時為可數名詞，常與 why、for 搭配；作動詞時可指「推理、思考」或「與……講道理（reason with sb.）」。"
+  },
+  "advice": {
+    "pos": "n.",
+    "forms": "不可數名詞 advice（無複數形 *advices）；動詞 advise（建議/勸告，發音 /ədˈvaɪz/，與名詞 /ədˈvaɪs/ 不同）；衍生詞 advisor（顧問）",
+    "examPoint": "【會考核心不可數名詞與動詞辨析考點】：1. advice 為不可數名詞，不能加 s，也不能用 a/an 直接修飾；表示「一條建議」用 a piece of advice，「許多建議」用 some / much / pieces of advice。2. 區分名詞 advice（c 結尾，/s/ 音）與動詞 advise（s 結尾，/z/ 音）。",
+    "phrases": "a piece of advice (一條建議) / give advice (給建議) / take one's advice (聽從某人的建議) / ask for advice (徵求建議)",
+    "grammar": "advice 不可數，動詞用單數；若要表達「建議某人做某事」，動詞 advise 常用 advise sb. (not) to V 或 advise doing。"
+  }
+};
+
+    // 3. Pronunciation Override Mapping (Speech Correction)
+    const pronunciationOverrides = {
+      "I": "eye",
+      "Mr.": "Mister",
+      "Mrs.": "Missus",
+      "Ms.": "Mizz",
+      "Miss": "Miss",
+      "sir": "sir",
+      "MRT": "M R T",
+      "USA": "U S A",
+      "U.S.A.": "U S A",
+      "UK": "U K",
+      "U.K.": "U K",
+      "T-shirt": "T shirt",
+      "e.g.": "for example",
+      "i.e.": "that is"
+    };
+
+    let currentSlideIndex = 0;
+    const totalSlides = rawWords.length + 1; // +1 for Cover
+    let autoSpeechEnabled = true;
+
+    // Web Speech API Voice Selection & State
+    let availableVoices = [];
+    let selectedPreferredVoice = null;
+
+    // DOM Elements
+    const slidesContainer = document.getElementById('slides-container');
+    const slideSelector = document.getElementById('slide-selector');
+    const slideIndicator = document.getElementById('slide-indicator');
+    const progressBarFill = document.getElementById('progress-bar-fill');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+
+    function applySpeechFixes(text) {
+      if (!text) return "";
+      let processed = text;
+      Object.keys(pronunciationOverrides).forEach(key => {
+        const escapedKey = key.replace(/\./g, '\\.');
+        const regex = new RegExp(`\\b${escapedKey}\\b`, 'g');
+        processed = processed.replace(regex, pronunciationOverrides[key]);
+      });
+      return processed;
+    }
+
+    // iOS & Desktop Voice Selection Priority Filter
+    function initVoices() {
+      if (!('speechSynthesis' in window)) return;
+      availableVoices = window.speechSynthesis.getVoices();
+      if (!availableVoices || availableVoices.length === 0) return;
+
+      const isEn = v => v.lang && v.lang.toLowerCase().startsWith("en");
+      const isUS = v => v.lang && (v.lang.toLowerCase() === "en-us" || v.lang.toLowerCase() === "en_us");
+      const isSamanthaOrAva = v => v.name.toLowerCase().includes("samantha") || v.name.toLowerCase().includes("ava");
+      const isEnhanced = v => v.name.toLowerCase().includes("enhanced") || v.name.toLowerCase().includes("premium");
+      const isNotCompact = v => !v.name.toLowerCase().includes("compact");
+
+      // 優先選用「本機離線語音 (localService === true)」，避免車上行動網路切換導致長例句斷訊
+      const localVoices = availableVoices.filter(v => v.localService === true);
+
+      // 1. 本機高品質 Samantha / Ava (Enhanced / Premium)
+      const localEnhancedApple = localVoices.find(v => isEn(v) && isSamanthaOrAva(v) && isEnhanced(v));
+      // 2. 本機一般 Samantha / Ava (避開 Compact)
+      const localNormalApple = localVoices.find(v => isEn(v) && isSamanthaOrAva(v) && isNotCompact(v));
+      // 3. 本機 en-US (避開 Compact)
+      const localUS = localVoices.find(v => isUS(v) && isNotCompact(v)) || localVoices.find(v => isUS(v));
+      // 4. 本機任意英文語音
+      const localAnyEn = localVoices.find(v => isEn(v));
+
+      // 5. 備援（若無標記 localService，退回既有高品質排序）
+      const enhancedAppleVoice = availableVoices.find(v => isEn(v) && isSamanthaOrAva(v) && isEnhanced(v));
+      const googleVoice = availableVoices.find(v => v.name.includes("Google") && (v.name.includes("US English") || isUS(v)));
+      const normalAppleVoice = availableVoices.find(v => isEn(v) && isSamanthaOrAva(v) && isNotCompact(v));
+      const anyUSVoice = availableVoices.find(v => isUS(v));
+
+      selectedPreferredVoice =
+        localEnhancedApple ||
+        localNormalApple ||
+        localUS ||
+        localAnyEn ||
+        enhancedAppleVoice ||
+        googleVoice ||
+        normalAppleVoice ||
+        anyUSVoice ||
+        availableVoices[0] ||
+        null;
+
+      if (selectedPreferredVoice) {
+        console.log("當前使用的語音：", selectedPreferredVoice.name, "(localService:", selectedPreferredVoice.localService, ")");
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = initVoices;
+    }
+
+    // Web Speech API speak function using selected preferred voice
+    // CarPlay & 行動裝置防斷訊朗讀核心（全域參照防 GC + 序號防競態 + cancel 緩衝 + iOS 保活）
+    window._speechToken = window._speechToken || 0;
+    window._activeUtterance = null;
+    window._speechKeepAlive = null;
+
+    function stopSpeech() {
+      window._speechToken = (window._speechToken || 0) + 1;
+      if (window._speechKeepAlive) {
+        clearInterval(window._speechKeepAlive);
+        window._speechKeepAlive = null;
+      }
+      window._activeUtterance = null;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function speakText(text) {
+      return new Promise((resolve) => {
+        if (!('speechSynthesis' in window)) {
+          resolve();
+          return;
+        }
+
+        const cleanText = applySpeechFixes(text).trim();
+        if (!cleanText) {
+          resolve();
+          return;
+        }
+
+        const myToken = ++window._speechToken;
+        if (window._speechKeepAlive) {
+          clearInterval(window._speechKeepAlive);
+          window._speechKeepAlive = null;
+        }
+        window.speechSynthesis.cancel();
+
+        setTimeout(() => {
+          if (myToken !== window._speechToken) {
+            resolve();
+            return;
+          }
+
+          if (!selectedPreferredVoice && availableVoices.length === 0) {
+            initVoices();
+          }
+
+          const utterance = new SpeechSynthesisUtterance(cleanText);
+          if (selectedPreferredVoice) {
+            utterance.voice = selectedPreferredVoice;
+          }
+          utterance.lang = 'en-US';
+          utterance.rate = 0.92;
+          utterance.pitch = 1.0;
+
+          // 儲存至全域變數防止行動版瀏覽器垃圾回收 (GC) 中途截斷
+          window._activeUtterance = utterance;
+
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (window._speechKeepAlive) {
+              clearInterval(window._speechKeepAlive);
+              window._speechKeepAlive = null;
+            }
+            if (window._activeUtterance === utterance) {
+              window._activeUtterance = null;
+            }
+            resolve();
+          };
+
+          utterance.onend = finish;
+          utterance.onerror = finish;
+
+          // iOS / CarPlay 長句保活：若語音引擎意外進入 paused 狀態則自動 resume
+          if (cleanText.length > 10) {
+            window._speechKeepAlive = setInterval(() => {
+              if (myToken !== window._speechToken) {
+                clearInterval(window._speechKeepAlive);
+                window._speechKeepAlive = null;
+                return;
+              }
+              if (window.speechSynthesis.speaking && window.speechSynthesis.paused) {
+                window.speechSynthesis.resume();
+              } else if (!window.speechSynthesis.speaking) {
+                clearInterval(window._speechKeepAlive);
+                window._speechKeepAlive = null;
+              }
+            }, 3500);
+          }
+
+          window.speechSynthesis.speak(utterance);
+        }, 60);
+      });
+    }
+
+    function speakSentence(sentence) {
+      speakText(sentence);
+    }
+
+    async function playWordAndSentenceSequence(word, sentence) {
+      await speakText(word);
+      await new Promise(r => setTimeout(r, 450));
+      await speakText(sentence);
+    }
+
+    function speakCurrentWord() {
+      if (currentSlideIndex === 0) {
+        speakText("Welcome to English vocabulary practice!");
+        return;
+      }
+      const currentSlide = document.querySelectorAll('.slide-view')[currentSlideIndex];
+      if (currentSlide) {
+        const word = currentSlide.dataset.word;
+        const sentence = currentSlide.dataset.sentence;
+        if (word) {
+          speakText(word);
+        }
+      }
+    }
+
+    function buildSlides() {
+      // 1. Cover option in select
+      const coverOpt = document.createElement('option');
+      coverOpt.value = "0";
+      coverOpt.textContent = "00. 封面 - 2026 一起背單字 (國中組)";
+      slideSelector.appendChild(coverOpt);
+
+      // 2. Generate each word slide
+      rawWords.forEach((item, idx) => {
+        const slideNum = idx + 1;
+        const supp = supplementaryData[item.word] || {
+          forms: "常規形態變化",
+          grammar: "國中基礎核心必考單字。",
+          phrases: item.collocations,
+          examPoint: "注意單字拼寫與句子搭配用法。"
+        };
+
+        // Dropdown Option
+        const opt = document.createElement('option');
+        opt.value = slideNum.toString();
+        opt.textContent = `${String(slideNum).padStart(2, '0')}. Day ${item.day} - ${item.word} (${item.zh})`;
+        slideSelector.appendChild(opt);
+
+        // Word Slide Section
+        const slideEl = document.createElement('section');
+        slideEl.className = "slide-view p-4 md:p-7 flex flex-col justify-between";
+        slideEl.dataset.title = `${item.word} (${item.zh})`;
+        slideEl.dataset.day = `Day ${item.day}`;
+        slideEl.dataset.category = item.category;
+        slideEl.dataset.word = item.word;
+        slideEl.dataset.sentence = item.sentence;
+
+        slideEl.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-5 h-full items-stretch mobile-deck-grid">
+            
+            <!-- LEFT COLUMN (Word + Collocations + Sentence) -->
+            <div class="md:col-span-7 flex flex-col justify-between gap-3 md:gap-0 md:h-[510px] mobile-card-fix">
+              
+              <!-- Word Title & POS Badge Row -->
+              <div class="flex items-center justify-between bg-white/95 px-4 md:px-6 py-2.5 md:py-3.5 rounded-2xl border-2 border-sky-200 card-shadow shrink-0">
+                <div class="flex items-baseline gap-2 md:gap-4 flex-wrap">
+                  <span class="text-4xl sm:text-5xl md:text-[58px] font-black text-orange-600 tracking-tight leading-none drop-shadow-sm font-['Fredoka']">
+                    ${item.word}
+                  </span>
+                  <div class="px-3 md:px-4 py-1 md:py-1.5 rounded-full bg-sky-100/90 text-sky-800 border border-sky-300 font-bold text-lg sm:text-xl md:text-[26px] shadow-sm flex items-center gap-1.5">
+                    <span class="text-sky-950 font-bold">${item.zh}</span>
+                    <span class="text-sky-600 font-medium text-sm sm:text-base md:text-[22px] ml-1 bg-sky-200/60 px-2.5 py-0.5 rounded-md">${item.pos}</span>
+                  </div>
+                </div>
+                <button onclick="speakText('${item.word}')" class="p-2 md:p-3 bg-orange-500 hover:bg-orange-600 active:scale-95 text-white rounded-2xl shadow-md transition-transform flex items-center justify-center shrink-0" title="朗讀單字 (Web Speech API)">
+                  <i data-lucide="volume-2" class="w-5 h-5 md:w-7 md:h-7"></i>
+                </button>
+              </div>
+
+              <!-- Collocation Card (Desktop Height: 185px) -->
+              <div class="bg-gradient-to-br from-white to-sky-50/60 p-3 md:p-4 rounded-2xl border-2 border-sky-100 card-shadow flex flex-col justify-center md:h-[185px] shrink-0">
+                <div class="flex items-center gap-2 mb-1.5 md:mb-2">
+                  <span class="p-1 md:p-1.5 bg-sky-600 text-white rounded-lg flex items-center justify-center shadow-xs">
+                    <i data-lucide="link-2" class="w-3.5 h-3.5 md:w-4 md:h-4"></i>
+                  </span>
+                  <h3 class="text-lg md:text-[24px] font-extrabold text-sky-900 tracking-tight">常用搭配詞 (Collocations)</h3>
+                </div>
+                <div class="text-base sm:text-lg md:text-[23px] font-semibold text-slate-700 bg-white/80 p-2.5 md:p-3 rounded-xl border border-sky-100 leading-snug">
+                  ${item.collocations}
+                </div>
+              </div>
+
+              <!-- Sentence Card (Desktop Height: 225px) -->
+              <div class="bg-gradient-to-br from-white to-amber-50/40 p-3 md:p-4 rounded-2xl border-2 border-orange-100 card-shadow flex flex-col justify-center md:h-[225px] shrink-0">
+                <div class="flex items-center justify-between mb-1.5 md:mb-2">
+                  <div class="flex items-center gap-2">
+                    <span class="p-1 md:p-1.5 bg-orange-500 text-white rounded-lg flex items-center justify-center shadow-xs">
+                      <i data-lucide="message-square-quote" class="w-3.5 h-3.5 md:w-4 md:h-4"></i>
+                    </span>
+                    <h3 class="text-lg md:text-[24px] font-extrabold text-orange-950 tracking-tight">實用例句 (Example Sentence)</h3>
+                  </div>
+                  <button onclick="speakSentence('${item.sentence.replace(/'/g, "\\'")}')" class="text-orange-600 hover:text-orange-800 text-xs font-bold flex items-center gap-1 bg-orange-100/80 px-2 md:px-2.5 py-1 rounded-lg">
+                    <i data-lucide="volume-1" class="w-3.5 h-3.5"></i>
+                    <span>朗讀例句</span>
+                  </button>
+                </div>
+                <div class="bg-white/80 p-2.5 md:p-3 rounded-xl border border-orange-100 flex flex-col gap-1 md:gap-1.5 justify-center flex-1">
+                  <p class="text-base sm:text-lg md:text-[25px] font-bold text-slate-800 leading-snug tracking-normal">
+                    ${item.sentence}
+                  </p>
+                  <p class="text-sm sm:text-base md:text-[23px] font-medium text-slate-600 leading-tight">
+                    ${item.sentenceZh}
+                  </p>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN (Supplementary Panel: Desktop Width 440px, Height 510px) -->
+            <div class="md:col-span-5 w-full md:h-[510px] bg-white rounded-2xl border-2 border-sky-300 card-shadow flex flex-col p-4 md:p-5 justify-between mobile-card-fix">
+              
+              <!-- Header -->
+              <div class="flex items-center gap-2 pb-2 border-b border-sky-200 shrink-0">
+                <span class="p-1 md:p-1.5 bg-sky-700 text-white rounded-lg">
+                  <i data-lucide="graduation-cap" class="w-4 h-4 md:w-5 md:h-5"></i>
+                </span>
+                <h3 class="text-lg md:text-[25px] font-black text-sky-900 tracking-tight">國中重點補充 (Exam Focus)</h3>
+              </div>
+
+              <!-- Content items -->
+              <div class="flex-1 overflow-y-auto pr-1 py-2 flex flex-col gap-2.5 md:gap-3 custom-scroll">
+                
+                <!-- Forms / Changes -->
+                <div class="bg-sky-50/80 p-2.5 md:p-3 rounded-xl border border-sky-200">
+                  <div class="text-base md:text-[25px] font-black text-sky-900 flex items-center gap-1.5 mb-1">
+                    <span>🔹</span> <span>變化 / 格位 / 形態</span>
+                  </div>
+                  <div class="text-sm sm:text-base md:text-[23px] font-medium text-slate-700 leading-snug">
+                    ${supp.forms}
+                  </div>
+                </div>
+
+                <!-- Exam Focus Point -->
+                <div class="bg-orange-50/80 p-2.5 md:p-3 rounded-xl border border-orange-200">
+                  <div class="text-base md:text-[25px] font-black text-orange-950 flex items-center gap-1.5 mb-1">
+                    <span>🎯</span> <span>會考常考要點</span>
+                  </div>
+                  <div class="text-sm sm:text-base md:text-[23px] font-medium text-slate-700 leading-snug">
+                    ${supp.examPoint}
+                  </div>
+                </div>
+
+                <!-- Useful Phrases & Grammar -->
+                <div class="bg-slate-50 p-2.5 md:p-3 rounded-xl border border-slate-200">
+                  <div class="text-base md:text-[25px] font-black text-slate-900 flex items-center gap-1.5 mb-1">
+                    <span>💡</span> <span>常用片語與文法</span>
+                  </div>
+                  <div class="text-sm sm:text-base md:text-[23px] font-medium text-slate-700 leading-snug">
+                    ${supp.phrases}
+                  </div>
+                  ${supp.grammar ? `<div class="text-xs sm:text-sm md:text-[21px] text-slate-500 mt-1 border-t border-slate-200 pt-1 leading-tight">${supp.grammar}</div>` : ''}
+                </div>
+
+              </div>
+
+              <!-- Footer Tag in Panel -->
+              <div class="pt-2 border-t border-slate-100 flex justify-between items-center text-xs font-semibold text-slate-400 shrink-0">
+                <span>單字編號：W05-D5-#${slideNum}</span>
+                <span class="bg-sky-50 text-sky-600 px-2.5 py-0.5 rounded-full font-bold">會考必備單字</span>
+              </div>
+
+            </div>
+
+          </div>
+        `;
+        slidesContainer.appendChild(slideEl);
+      });
+
+      // Render Lucide icons
+      lucide.createIcons();
+    }
+
+    function updateSlideUI() {
+      const slides = document.querySelectorAll('.slide-view');
+      slides.forEach((slide, idx) => {
+        if (idx === currentSlideIndex) {
+          slide.classList.add('active');
+          if (window.innerWidth < 768) {
+            slide.scrollTop = 0; // Reset scroll on mobile
+          }
+        } else {
+          slide.classList.remove('active');
+        }
+      });
+
+      slideSelector.value = currentSlideIndex.toString();
+      slideIndicator.textContent = `${currentSlideIndex} / ${totalSlides - 1}`;
+      if (currentSlideIndex === 0) {
+        slideIndicator.textContent = `封面 / ${totalSlides - 1}`;
+      }
+
+      const progressPercent = (currentSlideIndex / (totalSlides - 1)) * 100;
+      progressBarFill.style.width = `${progressPercent}%`;
+
+      prevBtn.disabled = currentSlideIndex === 0;
+      nextBtn.disabled = currentSlideIndex === totalSlides - 1;
+
+      const currentSlide = slides[currentSlideIndex];
+
+      if (autoSpeechEnabled && currentSlideIndex > 0) {
+        const wordToSpeak = currentSlide.dataset.word;
+        const sentenceToSpeak = currentSlide.dataset.sentence;
+        if (wordToSpeak) {
+          speakText(wordToSpeak);
+        }
+      }
+    }
+
+    function goToSlide(index) {
+      if (index >= 0 && index < totalSlides) {
+        currentSlideIndex = index;
+        updateSlideUI();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlideIndex > 0) {
+        goToSlide(currentSlideIndex - 1);
+      }
+    }
+
+    function nextSlide() {
+      if (currentSlideIndex < totalSlides - 1) {
+        goToSlide(currentSlideIndex + 1);
+      }
+    }
+
+    function fitPresentationStage() {
+      const stage = document.getElementById('presentation-stage');
+      const windowWidth = window.innerWidth;
+      const windowHeight = window.innerHeight;
+
+      // Disable transform scale for mobile portrait (< 768px)
+      if (windowWidth < 768) {
+        stage.style.transform = 'none';
+        return;
+      }
+
+      const baseWidth = 1200;
+      const baseHeight = 675;
+
+      const scaleX = (windowWidth * 0.96) / baseWidth;
+      const scaleY = (windowHeight * 0.96) / baseHeight;
+      const scale = Math.min(scaleX, scaleY, 1.15);
+
+      stage.style.transform = `scale(${scale})`;
+    }
+
+    function toggleFullScreen() {
+      const doc = window.document;
+      const docEl = doc.documentElement;
+
+      const requestFullScreen = docEl.requestFullscreen || docEl.mozRequestFullScreen || docEl.webkitRequestFullScreen || docEl.msRequestFullscreen;
+      const cancelFullScreen = doc.exitFullscreen || doc.mozCancelFullScreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+
+      if (!doc.fullscreenElement && !doc.mozFullScreenElement && !doc.webkitFullscreenElement && !doc.msFullscreenElement) {
+        if (requestFullScreen) {
+          requestFullScreen.call(docEl);
+        }
+      } else {
+        if (cancelFullScreen) {
+          cancelFullScreen.call(doc);
+        }
+      }
+    }
+
+    function updateFullscreenIcon() {
+      const isFullscreen = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
+      const btn = document.getElementById('fullscreen-btn');
+      if (!btn) return;
+      
+      btn.innerHTML = isFullscreen 
+        ? `<i data-lucide="minimize" class="w-4 h-4"></i>` 
+        : `<i data-lucide="maximize" class="w-4 h-4"></i>`;
+      lucide.createIcons();
+    }
+
+    function initInteractions() {
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'Space' || e.key === 'PageDown') {
+          e.preventDefault();
+          nextSlide();
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          prevSlide();
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          goToSlide(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          goToSlide(totalSlides - 1);
+        } else if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          toggleFullScreen();
+        }
+      });
+
+      // Fullscreen change events
+      ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(ev => {
+        document.addEventListener(ev, () => {
+          updateFullscreenIcon();
+          setTimeout(fitPresentationStage, 100);
+        });
+      });
+
+      // Touch swipe gestures
+      let touchStartX = 0;
+      let touchStartY = 0;
+      const stage = document.getElementById('presentation-stage');
+
+      stage.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+        touchStartY = e.changedTouches[0].screenY;
+      }, { passive: true });
+
+      stage.addEventListener('touchend', (e) => {
+        const touchEndX = e.changedTouches[0].screenX;
+        const touchEndY = e.changedTouches[0].screenY;
+        const diffX = touchEndX - touchStartX;
+        const diffY = touchEndY - touchStartY;
+
+        // Horizontal swipe detection
+        if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 45) {
+          if (diffX < 0) {
+            nextSlide();
+          } else {
+            prevSlide();
+          }
+        }
+      }, { passive: true });
+
+      window.addEventListener('resize', fitPresentationStage);
+      window.addEventListener('orientationchange', () => {
+        setTimeout(fitPresentationStage, 200);
+      });
+    }
+
+    window.onload = function() {
+      initVoices();
+      buildSlides();
+      fitPresentationStage();
+      initInteractions();
+      updateSlideUI();
+    };
+  </script>
+  <script id="edge-tts-audio-engine">
+  (function() {
+    const AUDIO_TEXT_MAP = {
+  "eight": "audio/2026_w15d2/01_eight_word.mp3",
+  "students usually spend eight hours at school on weekdays.": "audio/2026_w15d2/01_eight_sent.mp3",
+  "nine": "audio/2026_w15d2/02_nine_word.mp3",
+  "the morning english class starts at nine o'clock sharp.": "audio/2026_w15d2/02_nine_sent.mp3",
+  "ten": "audio/2026_w15d2/03_ten_word.mp3",
+  "he has played the classical violin for ten years.": "audio/2026_w15d2/03_ten_sent.mp3",
+  "eleven": "audio/2026_w15d2/04_eleven_word.mp3",
+  "we will have our lunch break at eleven thirty today.": "audio/2026_w15d2/04_eleven_sent.mp3",
+  "which": "audio/2026_w15d2/05_which_word.mp3",
+  "which subject do you like better, english or math?": "audio/2026_w15d2/05_which_sent.mp3",
+  "whose": "audio/2026_w15d2/06_whose_word.mp3",
+  "whose umbrella is this lying on the front desk?": "audio/2026_w15d2/06_whose_sent.mp3",
+  "why": "audio/2026_w15d2/07_why_word.mp3",
+  "why didn't you attend the meeting yesterday afternoon?": "audio/2026_w15d2/07_why_sent.mp3",
+  "count": "audio/2026_w15d2/08_count_word.mp3",
+  "let's count down the seconds to welcome the new year.": "audio/2026_w15d2/08_count_sent.mp3",
+  "reason": "audio/2026_w15d2/09_reason_word.mp3",
+  "tell me the true reason why you were absent yesterday.": "audio/2026_w15d2/09_reason_sent.mp3",
+  "advice": "audio/2026_w15d2/10_advice_word.mp3",
+  "my teacher gave me some helpful advice on exam preparation.": "audio/2026_w15d2/10_advice_sent.mp3"
+};
+    const _audioPlayer = new Audio();
+    _audioPlayer.preload = 'auto';
+
+    function _normKey(t) {
+      return String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function _stopMp3() {
+      try {
+        _audioPlayer.pause();
+        _audioPlayer.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function _playMp3WithFallback(src, fallbackFn, args) {
+      _stopMp3();
+      if (typeof window.stopSpeech === 'function') {
+        window.stopSpeech();
+      } else if ('speechSynthesis' in window) {
+        window._speechToken = (window._speechToken || 0) + 1;
+        window.speechSynthesis.cancel();
+      }
+
+      return new Promise((resolve) => {
+        const speakBtn = document.getElementById('btn-speak-word');
+        if (speakBtn) speakBtn.classList.add('speaking-pulse');
+        let done = false;
+        const cleanup = () => {
+          if (done) return;
+          done = true;
+          if (speakBtn) speakBtn.classList.remove('speaking-pulse');
+        };
+
+        _audioPlayer.onended = () => { cleanup(); resolve(); };
+        _audioPlayer.onerror = () => {
+          cleanup();
+          if (typeof fallbackFn === 'function') {
+            Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+          } else {
+            resolve();
+          }
+        };
+
+        _audioPlayer.src = src;
+        const p = _audioPlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            cleanup();
+            // 若非瀏覽器自動播放政策擋住（例如實際音檔錯誤），退回語音合成
+            if (err && err.name !== 'NotAllowedError' && typeof fallbackFn === 'function') {
+              Promise.resolve(fallbackFn.apply(null, args)).then(resolve);
+            } else {
+              resolve();
+            }
+          });
+        }
+      });
+    }
+
+    function _wrapSpeechFn(fnName) {
+      const orig = window[fnName];
+      if (typeof orig !== 'function' || orig._isEdgeTtsWrapped) return;
+      const wrapped = function(text) {
+        const src = AUDIO_TEXT_MAP[_normKey(text)];
+        if (src) {
+          return _playMp3WithFallback(src, orig, arguments);
+        }
+        _stopMp3();
+        return orig.apply(this, arguments);
+      };
+      wrapped._isEdgeTtsWrapped = true;
+      window[fnName] = wrapped;
+    }
+
+    _wrapSpeechFn('speakText');
+    _wrapSpeechFn('speakSentence');
+    _wrapSpeechFn('playWebSpeech');
+  })();
+  </script>
+</body>
+</html>
