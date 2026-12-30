@@ -519,12 +519,26 @@ class AppAPI:
                     f.write(cleaned_csv)
 
                 self.latest_quiz_file = quiz_path
-                line_count = len(cleaned_csv.strip().splitlines())
-                self._log_js(f"🎉 考題 CSV 生成成功！共 {line_count - 1} 行資料（含標題），已儲存至：junior/quizzes/{quiz_filename}")
+                report = quiz_builder.validate_blooket_csv(cleaned_csv, expected_count=50, check_no_chinese_options=False)
+                m_wd = re.search(r'[Ww]0*(\d+)-(\d+)', quiz_filename)
+                w_num = int(m_wd.group(1)) if m_wd else 1
+                d_num = int(m_wd.group(2)) if m_wd else 1
+                item_key = f"d{d_num}_offline"
+                progress_tracker.set_item_status("junior", w_num, item_key, "generated")
+
+                self._log_js(f"🎉 考題 CSV 生成成功：{quiz_filename}（{report['summary']}），已儲存至：junior/quizzes/{quiz_filename}")
                 self._status_js("考題 CSV 生成完成！", 1.0)
 
-                safe_fn = json.dumps(quiz_filename)
-                self.window.evaluate_js(f"window.setQuizCompleteState(true, {safe_fn})")
+                payload = json.dumps({
+                    "filename": quiz_filename,
+                    "summary": report["summary"],
+                    "track": "junior",
+                    "week": w_num,
+                    "item_key": item_key,
+                    "folder": "junior/quizzes/",
+                })
+                self.window.evaluate_js(f"window.setQuizCompleteState(true, {payload})")
+                self.window.evaluate_js("window.refreshWeekProgress && window.refreshWeekProgress()")
 
             except Exception as e:
                 self._log_js(f"❌ 生成考題時發生錯誤: {str(e)}")
@@ -1644,13 +1658,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         for (let d = 1; d <= 5; d++) {
           const sSt = items[`d${d}_slide`] || 'pending';
           const qSt = items[`d${d}_offline`] || 'pending';
-          html += `<button class="btn btn-outline" onclick="onLoadSheetDay(${d})" style="padding: 3px 8px; font-size: 0.74rem; gap: 4px;" title="點擊從 Google Sheet 載入 W${wStr}-D${d}（左燈：投影片 / 右燈：平日考題）">
-            <strong>D${d}</strong> <span>${statusIcon(sSt)}</span><span>${statusIcon(qSt)}</span>
+          html += `<button class="btn btn-outline" onclick="onLoadSheetDay(${d})" style="padding: 3px 8px; font-size: 0.74rem; gap: 4px;" title="點擊載入 W${wStr}-D${d}（點擊 🟡 燈號可直接標記已確認）">
+            <strong>D${d}</strong>
+            <span onclick="onToggleStatusIcon(event, 'd${d}_slide', '${sSt}')" title="投影片狀態（點擊切換確認）" style="cursor: pointer;">${statusIcon(sSt)}</span>
+            <span onclick="onToggleStatusIcon(event, 'd${d}_offline', '${qSt}')" title="平日考題狀態（點擊切換確認）" style="cursor: pointer;">${statusIcon(qSt)}</span>
           </button>`;
         }
         const liveSt = items['live_quiz'] || 'pending';
-        html += `<button class="btn btn-outline" onclick="onGenerateQuizMode('live')" style="padding: 4px 10px; font-size: 0.75rem; color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); margin-left: auto;" title="自動彙整 W${wStr} 週一～週五共 50 字生成週日連線考題">
-          🏆 週日連線考題 (JW${wStr}T) ${statusIcon(liveSt)}
+        html += `<button class="btn btn-outline" onclick="onGenerateQuizMode('live')" style="padding: 4px 10px; font-size: 0.75rem; color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); margin-left: auto;" title="自動彙整 W${wStr} 週一～週五共 50 字生成週日連線考題（點擊 🟡 燈號可直接標記已確認）">
+          🏆 週日連線考題 (JW${wStr}T) <span onclick="onToggleStatusIcon(event, 'live_quiz', '${liveSt}')" title="點擊切換確認狀態" style="cursor: pointer;">${statusIcon(liveSt)}</span>
         </button>`;
         box.innerHTML = html;
       } else {
@@ -1659,16 +1675,24 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         const lSt = items['live_quiz'] || 'pending';
         box.innerHTML = `
           <button class="btn btn-outline" onclick="onLoadSheetDay(1)" style="padding: 4px 10px; font-size: 0.75rem; color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">
-            📥 載入 EW${wStr} (20字) ${statusIcon(sSt)}
+            📥 載入 EW${wStr} (20字) <span onclick="onToggleStatusIcon(event, 'slide', '${sSt}')" title="點擊切換確認狀態" style="cursor: pointer;">${statusIcon(sSt)}</span>
           </button>
           <button class="btn btn-outline" onclick="onGenerateQuizMode('daily')" style="padding: 4px 10px; font-size: 0.75rem; color: #34d399; border-color: rgba(52, 211, 153, 0.4);" title="本機即時生成 60 題 Blooket 離線考題">
-            ⚡ 平日離線考題 (EW${wStr}) ${statusIcon(oSt)}
+            ⚡ 平日離線考題 (EW${wStr}) <span onclick="onToggleStatusIcon(event, 'offline_quiz', '${oSt}')" title="點擊切換確認狀態" style="cursor: pointer;">${statusIcon(oSt)}</span>
           </button>
           <button class="btn btn-outline" onclick="onGenerateQuizMode('live')" style="padding: 4px 10px; font-size: 0.75rem; color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); margin-left: auto;" title="透過 Gemini 生成 20 題週一總複習連線考題">
-            🏆 週一連線考題 (EW${wStr}T) ${statusIcon(lSt)}
+            🏆 週一連線考題 (EW${wStr}T) <span onclick="onToggleStatusIcon(event, 'live_quiz', '${lSt}')" title="點擊切換確認狀態" style="cursor: pointer;">${statusIcon(lSt)}</span>
           </button>
         `;
       }
+    }
+
+    async function onToggleStatusIcon(ev, itemKey, currentSt) {
+      ev.stopPropagation();
+      if (!window.pywebview || currentSt === 'pending') return;
+      const nextSt = currentSt === 'confirmed' ? 'generated' : 'confirmed';
+      await window.pywebview.api.confirm_progress_item(currentTrack, currentWeekNum, itemKey, nextSt);
+      await refreshWeekProgress();
     }
 
     async function onLoadSheetDay(dayNum) {
