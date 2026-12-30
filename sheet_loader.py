@@ -113,22 +113,41 @@ def list_weeks(track_id: str, force_refresh: bool = False):
     return sorted({r["week"] for r in rows})
 
 
-def compute_junior_date_header(week_num: int, day_num: int) -> str:
-    dt = W01_MONDAY + timedelta(days=(week_num - 1) * 7 + (day_num - 1))
+def _parse_start_date(start_date_str):
+    """解析使用者輸入的起始日期 (支援 YYYY/MM/DD 或 YYYY-MM-DD)"""
+    if not start_date_str:
+        return None
+    s = str(start_date_str).strip().replace("-", "/")
+    for fmt in ("%Y/%m/%d", "%Y/%m/%d"):
+        try:
+            return datetime.strptime(s, fmt)
+        except ValueError:
+            pass
+    return None
+
+
+def compute_junior_date_header(week_num: int, day_num: int, start_date_str: str = None) -> str:
+    base_dt = _parse_start_date(start_date_str) or (W01_MONDAY + timedelta(days=(week_num - 1) * 7))
+    dt = base_dt + timedelta(days=(day_num - 1))
     wd = WEEKDAY_CN[dt.weekday()]
     return f"日期：[W{week_num:02d}]{dt.strftime('%Y/%m/%d')}({wd})"
 
 
-def compute_elem_date_header(week_num: int) -> str:
-    start_dt = W01_MONDAY + timedelta(days=(week_num - 1) * 7)
+def compute_elem_date_header(week_num: int, start_date_str: str = None) -> str:
+    start_dt = _parse_start_date(start_date_str) or (W01_MONDAY + timedelta(days=(week_num - 1) * 7))
     end_dt = start_dt + timedelta(days=6)
     return f"日期：[W{week_num:02d}]{start_dt.strftime('%Y/%m/%d')}~{end_dt.strftime('%m/%d')}"
 
 
-def load_junior_day(week_num: int, day_num: int, force_refresh: bool = False):
+def get_default_start_date_str(week_num: int) -> str:
+    dt = W01_MONDAY + timedelta(days=(int(week_num) - 1) * 7)
+    return dt.strftime("%Y/%m/%d")
+
+
+def load_junior_day(week_num: int, day_num: int, force_refresh: bool = False, start_date_str: str = None):
     rows = _load_raw_rows("junior", force_refresh=force_refresh)
     items = [r for r in rows if r["week"] == int(week_num) and r["day"] == int(day_num)]
-    header = compute_junior_date_header(int(week_num), int(day_num))
+    header = compute_junior_date_header(int(week_num), int(day_num), start_date_str=start_date_str)
     lines = [header]
     for it in items:
         lines.append(f"{it['word']}\t{it['zh']}\t{it['collocation']}\t{it['sentence']}")
@@ -157,10 +176,10 @@ def load_junior_week(week_num: int, force_refresh: bool = False):
     }
 
 
-def load_elem_week(week_num: int, force_refresh: bool = False):
+def load_elem_week(week_num: int, force_refresh: bool = False, start_date_str: str = None):
     rows = _load_raw_rows("elem", force_refresh=force_refresh)
     items = [r for r in rows if r["week"] == int(week_num)]
-    header = compute_elem_date_header(int(week_num))
+    header = compute_elem_date_header(int(week_num), start_date_str=start_date_str)
     lines = [header]
     for it in items:
         lines.append(f"{it['category']}\t{it['word']}\t{it['zh']}\t{it['collocation']}\t{it['sentence']}")

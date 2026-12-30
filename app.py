@@ -585,8 +585,8 @@ class AppAPI:
         self._log_js(f"✅ 已標記進度 [{track_id} W{int(week_num):02d} · {item_key}] → {status}")
         return prog
 
-    def load_from_sheet(self, track_id, week_num, day_num=None, mode="daily"):
-        """從 Google Sheet 自動載入指定週次/天數的單字資料"""
+    def load_from_sheet(self, track_id, week_num, day_num=None, mode="daily", start_date_str=None):
+        """從 Google Sheet 自動載入指定週次/天數的單字資料（支援自訂該週起始日期）"""
         try:
             w = int(week_num)
             if track_id == "junior":
@@ -595,10 +595,10 @@ class AppAPI:
                     self._log_js(f"📥 已從 Google Sheet 載入國中組 W{w:02d} 整週總複習共 {res['count']} 個單字！")
                 else:
                     d = int(day_num or 1)
-                    res = sheet_loader.load_junior_day(w, d)
+                    res = sheet_loader.load_junior_day(w, d, start_date_str=start_date_str)
                     self._log_js(f"📥 已從 Google Sheet 載入國中組 W{w:02d}-D{d} 共 {res['count']} 個單字！")
             else:
-                res = sheet_loader.load_elem_week(w)
+                res = sheet_loader.load_elem_week(w, start_date_str=start_date_str)
                 self._log_js(f"📥 已從 Google Sheet 載入國小組 EW{w:02d} 共 {res['count']} 個單字！")
             return {"ok": True, **res}
         except Exception as e:
@@ -1244,6 +1244,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <select id="weekSelector" onchange="onWeekChanged()" style="background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 4px 8px; font-weight: 700; font-size: 0.8rem;">
         <option value="15">W15</option>
       </select>
+      <span style="font-weight: 600; color: #94a3b8; margin-left: 4px;">起始日期：</span>
+      <input type="text" id="startDateInput" placeholder="YYYY/MM/DD" onchange="onStartDateChanged()" style="width: 105px; background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 4px 8px; font-size: 0.78rem; font-family: monospace;" title="填入該週第 1 天日期（例如 2027/01/04），系統將自動推算 D1~D5 或 7 天區間">
       <button class="btn btn-outline" onclick="loadSheetWeeks(true)" style="padding: 3px 8px; font-size: 0.72rem;" title="重新從 Google Sheet 同步">🔄 同步</button>
     </div>
     <div id="weekChecklistItems" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1;"></div>
@@ -1572,16 +1574,55 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           currentWeekNum = weeks[0];
         }
         sel.value = String(currentWeekNum);
+        syncStartDateInput();
         await refreshWeekProgress();
       } catch (e) {
         appendLog('[總表] 載入週次失敗: ' + e);
       }
     }
 
+    function getSavedStartDate(track, week) {
+      try {
+        return localStorage.getItem(`vocab_start_date_${track}_w${week}`) || '';
+      } catch (e) { return ''; }
+    }
+
+    function saveStartDate(track, week, val) {
+      try {
+        if (val && val.trim()) localStorage.setItem(`vocab_start_date_${track}_w${week}`, val.trim());
+        else localStorage.removeItem(`vocab_start_date_${track}_w${week}`);
+      } catch (e) {}
+    }
+
+    function syncStartDateInput() {
+      const inp = document.getElementById('startDateInput');
+      if (!inp) return;
+      const saved = getSavedStartDate(currentTrack, currentWeekNum);
+      if (saved) {
+        inp.value = saved;
+      } else {
+        // 預設以 W01 = 2026/09/07 推算，使用者可隨時覆寫
+        const d = new Date(2026, 8, 7 + (currentWeekNum - 1) * 7);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        inp.value = `${y}/${m}/${day}`;
+      }
+    }
+
+    function onStartDateChanged() {
+      const inp = document.getElementById('startDateInput');
+      if (!inp) return;
+      const val = inp.value.trim().replace(/-/g, '/');
+      inp.value = val;
+      saveStartDate(currentTrack, currentWeekNum, val);
+    }
+
     async function onWeekChanged() {
       const sel = document.getElementById('weekSelector');
       if (!sel) return;
       currentWeekNum = parseInt(sel.value, 10) || 1;
+      syncStartDateInput();
       await refreshWeekProgress();
     }
 
@@ -1633,7 +1674,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     async function onLoadSheetDay(dayNum) {
       if (!window.pywebview) return;
       currentDayNum = dayNum || 1;
-      const res = await window.pywebview.api.load_from_sheet(currentTrack, currentWeekNum, currentDayNum, 'daily');
+      const inp = document.getElementById('startDateInput');
+      const startDateStr = inp ? inp.value.trim().replace(/-/g, '/') : '';
+      if (startDateStr) saveStartDate(currentTrack, currentWeekNum, startDateStr);
+      const res = await window.pywebview.api.load_from_sheet(currentTrack, currentWeekNum, currentDayNum, 'daily', startDateStr);
       if (res && res.ok) {
         document.getElementById('wordsInput').value = res.text;
         wordsMemory[currentTrack] = res.text;
